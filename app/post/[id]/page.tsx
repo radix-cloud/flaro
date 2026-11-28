@@ -13,7 +13,7 @@ async function PostContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function PostPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-black" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
       <PostContent params={params} />
     </Suspense>
   );

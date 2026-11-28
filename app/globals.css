@@ -1,12 +1,35 @@
 @import "tailwindcss";
 
+/* Тёмная тема — по умолчанию (чистый чёрный фон, белый текст) */
 :root {
   --background: #000000;
   --foreground: #e7e9ea;
   --muted: #71767b;
-  --border: #2f3336;
-  --accent: #6d5efc;
+  --border: #27272a; /* zinc-800 */
+  --accent: #1d9bf0;
+  --surface: #000000;
+  --surface-2: #16181c;
+  --hover: rgba(255, 255, 255, 0.05);
+  --contrast: #ffffff;
+  --contrast-ink: #000000;
+  --danger: #f4212e;
   color-scheme: dark;
+}
+
+/* Светлая тема — белый фон, чёрный текст */
+:root.light {
+  --background: #ffffff;
+  --foreground: #0f1419;
+  --muted: #536471;
+  --border: #cfd9de;
+  --accent: #1d9bf0;
+  --surface: #f7f9f9;
+  --surface-2: #eff3f4;
+  --hover: rgba(15, 20, 25, 0.05);
+  --contrast: #0f1419;
+  --contrast-ink: #ffffff;
+  --danger: #f4212e;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -15,21 +38,27 @@
   --color-muted: var(--muted);
   --color-line: var(--border);
   --color-accent: var(--accent);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-hover: var(--hover);
+  --color-contrast: var(--contrast);
+  --color-contrast-ink: var(--contrast-ink);
+  --color-danger: var(--danger);
 }
 
 html {
-  background: #000;
+  background: var(--background);
 }
 
 body {
   min-height: 100dvh;
-  background: #000;
+  background: var(--background);
   color: var(--foreground);
 }
 
 ::selection {
-  background: #6d5efc;
-  color: white;
+  background: var(--accent);
+  color: #ffffff;
 }
 
 ::-webkit-scrollbar {
@@ -38,7 +67,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2f3336;
+  background: var(--border);
   border-radius: 999px;
 }
 
@@ -47,18 +76,4 @@ a,
 input,
 textarea {
   -webkit-tap-highlight-color: transparent;
-}
-
-@keyframes badge-shine {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.28);
-  }
-}
-
-.verified-mark {
-  animation: badge-shine 2.8s ease-in-out infinite;
 }

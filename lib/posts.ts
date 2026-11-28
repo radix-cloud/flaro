@@ -5,10 +5,11 @@ import type { Author, Comment, Post } from "@/lib/types";
 const AUTHOR_FIELDS = "id, username, display_name, avatar_url, is_verified, badge_text";
 
 const POST_SELECT = `
-  id, user_id, content, media_url, media_type, created_at,
+  id, user_id, content, media_url, media_type, created_at, is_pinned,
   author:profiles!user_id (${AUTHOR_FIELDS}),
   likes(count),
-  comments(count)
+  comments(count),
+  reposts(count)
 `;
 
 const COMMENT_SELECT = `
@@ -25,9 +26,11 @@ type RawPost = {
   media_url: string | null;
   media_type: "image" | "video" | null;
   created_at: string;
+  is_pinned: boolean;
   author: Author | Author[] | null;
   likes: CountRow[] | null;
   comments: CountRow[] | null;
+  reposts: CountRow[] | null;
 };
 
 type RawComment = {
@@ -39,7 +42,20 @@ type RawComment = {
   author: Author | Author[] | null;
 };
 
-function mapPost(raw: RawPost, liked: Set<string>): Post | null {
+export type PostFilter = {
+  userId?: string;
+  postId?: string;
+  userIds?: string[];
+  postIds?: string[];
+};
+
+type MineFlags = {
+  liked: Set<string>;
+  reposted: Set<string>;
+  bookmarked: Set<string>;
+};
+
+function mapPost(raw: RawPost, mine: MineFlags): Post | null {
   const author = one(raw.author);
   if (!author) return null;
   return {
@@ -49,39 +65,88 @@ function mapPost(raw: RawPost, liked: Set<string>): Post | null {
     media_url: raw.media_url,
     media_type: raw.media_type,
     created_at: raw.created_at,
+    is_pinned: Boolean(raw.is_pinned),
     author,
     like_count: raw.likes?.[0]?.count ?? 0,
     comment_count: raw.comments?.[0]?.count ?? 0,
-    liked_by_me: liked.has(raw.id),
+    repost_count: raw.reposts?.[0]?.count ?? 0,
+    liked_by_me: mine.liked.has(raw.id),
+    reposted_by_me: mine.reposted.has(raw.id),
+    bookmarked_by_me: mine.bookmarked.has(raw.id),
   };
 }
 
-export async function fetchPosts(filter?: { userId?: string; postId?: string }, currentUserId?: string | null) {
+async function collectIds(
+  table: "likes" | "reposts" | "bookmarks",
+  userId: string,
+  postIds: string[],
+): Promise<Set<string>> {
+  const set = new Set<string>();
+  if (postIds.length === 0) return set;
+  const supabase = getSupabase();
+  if (!supabase) return set;
+  const { data, error } = await supabase
+    .from(table)
+    .select("post_id")
+    .eq("user_id", userId)
+    .in("post_id", postIds);
+  if (error) throw error;
+  for (const row of data ?? []) set.add(row.post_id as string);
+  return set;
+}
+
+export async function fetchPosts(filter?: PostFilter, currentUserId?: string | null) {
   const supabase = getSupabase();
   if (!supabase) return [];
+  if (filter?.userIds && filter.userIds.length === 0) return [];
+  if (filter?.postIds && filter.postIds.length === 0) return [];
 
-  let query = supabase.from("posts").select(POST_SELECT).order("created_at", { ascending: false }).limit(50);
+  let query = supabase.from("posts").select(POST_SELECT);
+  if (filter?.userId) query = query.order("is_pinned", { ascending: false });
+  query = query.order("created_at", { ascending: false }).limit(50);
   if (filter?.userId) query = query.eq("user_id", filter.userId);
   if (filter?.postId) query = query.eq("id", filter.postId);
+  if (filter?.userIds) query = query.in("user_id", filter.userIds);
+  if (filter?.postIds) query = query.in("id", filter.postIds);
 
   const { data, error } = await query;
   if (error) throw error;
 
   const rows = (data ?? []) as unknown as RawPost[];
   const ids = rows.map((row) => row.id);
-  const liked = new Set<string>();
+  const mine: MineFlags = { liked: new Set(), reposted: new Set(), bookmarked: new Set() };
 
-  if (currentUserId && ids.length > 0) {
-    const { data: mine, error: likeError } = await supabase
-      .from("likes")
-      .select("post_id")
-      .eq("user_id", currentUserId)
-      .in("post_id", ids);
-    if (likeError) throw likeError;
-    for (const row of mine ?? []) liked.add(row.post_id as string);
+  if (currentUserId) {
+    const [liked, reposted, bookmarked] = await Promise.all([
+      collectIds("likes", currentUserId, ids),
+      collectIds("reposts", currentUserId, ids),
+      collectIds("bookmarks", currentUserId, ids),
+    ]);
+    mine.liked = liked;
+    mine.reposted = reposted;
+    mine.bookmarked = bookmarked;
   }
 
-  return rows.map((row) => mapPost(row, liked)).filter((post): post is Post => post !== null);
+  return rows.map((row) => mapPost(row, mine)).filter((post): post is Post => post !== null);
+}
+
+export async function fetchBookmarkedPosts(userId: string) {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("bookmarks")
+    .select("post_id, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+
+  const ids = (data ?? []).map((row) => row.post_id as string);
+  if (ids.length === 0) return [];
+
+  const posts = await fetchPosts({ postIds: ids }, userId);
+  const order = new Map(ids.map((id, index) => [id, index]));
+  return posts.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
 export async function fetchComments(postId: string) {

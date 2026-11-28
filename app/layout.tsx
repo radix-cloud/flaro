@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
+import { PreferencesProvider } from "@/components/preferences-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
@@ -14,7 +15,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  colorScheme: "dark",
 };
 
 export const metadata: Metadata = {
@@ -53,11 +53,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <meta name="apple-mobile-web-app-title" content="Flaro" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var p=JSON.parse(localStorage.getItem('flaro-settings')||'{}');var light=p&&p.theme==='light';document.documentElement.classList.toggle('light',!!light);if(light){var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('content','#ffffff');}}}catch(e){}})();",
+          }}
+        />
       </head>
-      <body className="min-h-dvh bg-black text-foreground">
+      <body className="min-h-dvh bg-background text-foreground">
         <AuthProvider>
-          <PwaRegister />
-          {children}
+          <PreferencesProvider>
+            <PwaRegister />
+            {children}
+          </PreferencesProvider>
         </AuthProvider>
       </body>
     </html>

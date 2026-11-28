@@ -40,7 +40,7 @@ export function PostView({ id }: { id: string }) {
     <AppShell title="Пост">
       {!configured ? <p className="px-4 py-8 text-muted">Пост откроется после подключения Supabase.</p> : null}
       {configured && state === "loading" ? <p className="px-4 py-8 text-muted">Загрузка…</p> : null}
-      {configured && state === "error" ? <p className="px-4 py-8 text-rose-400">{error}</p> : null}
+      {configured && state === "error" ? <p className="px-4 py-8 text-danger">{error}</p> : null}
       {configured && state === "missing" ? <p className="px-4 py-8 text-muted">Пост не найден</p> : null}
       {post ? <PostCard post={post} expanded /> : null}
     </AppShell>

@@ -85,18 +85,18 @@ export function SearchView() {
           value={query}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Имя или никнейм"
-          className="h-11 w-full rounded-full bg-[#202327] px-5 outline-none placeholder:text-muted focus:ring-1 focus:ring-accent"
+          className="h-11 w-full rounded-full bg-surface-2 px-5 outline-none placeholder:text-muted focus:ring-1 focus:ring-accent"
         />
       </form>
       {!configured ? <p className="px-4 py-8 text-muted">Поиск заработает после подключения Supabase.</p> : null}
-      {error ? <p className="px-4 py-6 text-rose-400">{error}</p> : null}
+      {error ? <p className="px-4 py-6 text-danger">{error}</p> : null}
       {searched && configured && !error && results.length === 0 ? (
         <p className="px-4 py-8 text-muted">Никого не нашли</p>
       ) : null}
       <ul>
         {results.map((person) => (
           <li key={person.id} className="border-b border-line">
-            <Link href={`/profile/${person.username}`} className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03]">
+            <Link href={`/profile/${person.username}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-hover">
               <Avatar url={person.avatar_url} name={person.display_name} />
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5">

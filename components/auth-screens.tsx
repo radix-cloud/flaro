@@ -50,7 +50,7 @@ export function LoginScreen() {
       >
         <input className={fieldClass} type="email" required autoComplete="email" placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
         <input className={fieldClass} type="password" required autoComplete="current-password" placeholder="Пароль" value={password} onChange={(event) => setPassword(event.target.value)} />
-        {error ? <p className="text-sm text-rose-400">{error}</p> : null}
+        {error ? <p className="text-sm text-danger">{error}</p> : null}
         <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy}>
           {busy ? "Входим…" : "Войти"}
         </button>
@@ -167,8 +167,8 @@ export function RegisterScreen() {
         <input className={fieldClass} type="email" required autoComplete="email" placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
         <input className={fieldClass} type="tel" placeholder="Телефон — необязательно" value={phone} onChange={(event) => setPhone(event.target.value)} />
         <input className={fieldClass} type="password" required autoComplete="new-password" placeholder="Пароль" value={password} onChange={(event) => setPassword(event.target.value)} />
-        {error ? <p className="text-sm text-rose-400">{error}</p> : null}
-        {notice ? <p className="text-sm text-emerald-300">{notice}</p> : null}
+        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {notice ? <p className="text-sm text-accent">{notice}</p> : null}
         <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy}>
           {busy ? "Создаём…" : "Зарегистрироваться"}
         </button>
@@ -185,7 +185,7 @@ export function RegisterScreen() {
 
 function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-black px-4 py-10 text-foreground">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-md">
         <Link href="/" className="mb-8 inline-flex">
           <Logo />

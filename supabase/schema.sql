@@ -27,11 +27,15 @@ create table if not exists public.posts (
   content text not null default '',
   media_url text,
   media_type text,
+  is_pinned boolean not null default false,
   created_at timestamptz not null default now(),
   constraint posts_media_type check (media_type is null or media_type in ('image', 'video')),
   constraint posts_has_body check (char_length(btrim(content)) > 0 or media_url is not null),
   constraint posts_content_len check (char_length(content) <= 280)
 );
+
+-- Для уже существующих баз: добавляем поле закреплённого поста.
+alter table public.posts add column if not exists is_pinned boolean not null default false;
 
 create table if not exists public.comments (
   id uuid primary key default gen_random_uuid(),
@@ -49,15 +53,45 @@ create table if not exists public.likes (
   primary key (user_id, post_id)
 );
 
+create table if not exists public.follows (
+  follower_id uuid not null references public.profiles (id) on delete cascade,
+  following_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, following_id),
+  constraint follows_no_self check (follower_id <> following_id)
+);
+
+create table if not exists public.reposts (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid not null references public.posts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+
+create table if not exists public.bookmarks (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid not null references public.posts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+
 create index if not exists posts_created_at_idx on public.posts (created_at desc);
 create index if not exists posts_user_id_idx on public.posts (user_id, created_at desc);
+create index if not exists posts_pinned_idx on public.posts (user_id, is_pinned desc);
 create index if not exists comments_post_id_idx on public.comments (post_id, created_at);
 create index if not exists likes_post_id_idx on public.likes (post_id);
+create index if not exists follows_following_idx on public.follows (following_id);
+create index if not exists follows_follower_idx on public.follows (follower_id);
+create index if not exists reposts_post_id_idx on public.reposts (post_id);
+create index if not exists bookmarks_user_id_idx on public.bookmarks (user_id, created_at desc);
 
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
 alter table public.comments enable row level security;
 alter table public.likes enable row level security;
+alter table public.follows enable row level security;
+alter table public.reposts enable row level security;
+alter table public.bookmarks enable row level security;
 
 drop policy if exists "profiles_select" on public.profiles;
 drop policy if exists "profiles_insert" on public.profiles;
@@ -68,9 +102,11 @@ create policy "profiles_update" on public.profiles for update to authenticated u
 
 drop policy if exists "posts_select" on public.posts;
 drop policy if exists "posts_insert" on public.posts;
+drop policy if exists "posts_update" on public.posts;
 drop policy if exists "posts_delete" on public.posts;
 create policy "posts_select" on public.posts for select using (true);
 create policy "posts_insert" on public.posts for insert to authenticated with check (auth.uid() = user_id);
+create policy "posts_update" on public.posts for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "posts_delete" on public.posts for delete to authenticated using (auth.uid() = user_id);
 
 drop policy if exists "comments_select" on public.comments;
@@ -87,15 +123,41 @@ create policy "likes_select" on public.likes for select using (true);
 create policy "likes_insert" on public.likes for insert to authenticated with check (auth.uid() = user_id);
 create policy "likes_delete" on public.likes for delete to authenticated using (auth.uid() = user_id);
 
+drop policy if exists "follows_select" on public.follows;
+drop policy if exists "follows_insert" on public.follows;
+drop policy if exists "follows_delete" on public.follows;
+create policy "follows_select" on public.follows for select using (true);
+create policy "follows_insert" on public.follows for insert to authenticated with check (auth.uid() = follower_id);
+create policy "follows_delete" on public.follows for delete to authenticated using (auth.uid() = follower_id);
+
+drop policy if exists "reposts_select" on public.reposts;
+drop policy if exists "reposts_insert" on public.reposts;
+drop policy if exists "reposts_delete" on public.reposts;
+create policy "reposts_select" on public.reposts for select using (true);
+create policy "reposts_insert" on public.reposts for insert to authenticated with check (auth.uid() = user_id);
+create policy "reposts_delete" on public.reposts for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "bookmarks_select" on public.bookmarks;
+drop policy if exists "bookmarks_insert" on public.bookmarks;
+drop policy if exists "bookmarks_delete" on public.bookmarks;
+create policy "bookmarks_select" on public.bookmarks for select using (auth.uid() = user_id);
+create policy "bookmarks_insert" on public.bookmarks for insert to authenticated with check (auth.uid() = user_id);
+create policy "bookmarks_delete" on public.bookmarks for delete to authenticated using (auth.uid() = user_id);
+
 grant usage on schema public to anon, authenticated;
 grant select on public.profiles to anon, authenticated;
 grant insert, update on public.profiles to authenticated;
 grant select on public.posts to anon, authenticated;
-grant insert, delete on public.posts to authenticated;
+grant insert, update, delete on public.posts to authenticated;
 grant select on public.comments to anon, authenticated;
 grant insert, delete on public.comments to authenticated;
 grant select on public.likes to anon, authenticated;
 grant insert, delete on public.likes to authenticated;
+grant select on public.follows to anon, authenticated;
+grant insert, delete on public.follows to authenticated;
+grant select on public.reposts to anon, authenticated;
+grant insert, delete on public.reposts to authenticated;
+grant select, insert, delete on public.bookmarks to authenticated;
 
 -- Пользователь не может сам выдать себе галочку. Правка из Table Editor (без auth.uid) по-прежнему работает.
 create or replace function public.protect_profile_privileges()

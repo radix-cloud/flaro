@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, useRefresh } from "@/components/auth-provider";
-import { Avatar, primaryButtonClass } from "@/components/ui";
+import { Avatar, contrastButtonClass } from "@/components/ui";
 import { inspectMedia, uploadMedia } from "@/lib/media";
 import { errorText, getSupabase } from "@/lib/supabase";
 
@@ -134,7 +134,7 @@ export function ComposeBox({
             </button>
           </div>
         ) : null}
-        {error ? <p className="mt-2 text-sm text-rose-400">{error}</p> : null}
+        {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
         <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
           <label
             htmlFor={inputId}
@@ -167,14 +167,14 @@ export function ComposeBox({
           </label>
           <div className="flex items-center gap-3">
             {text.length > 0 ? (
-              <span className={`text-sm ${remaining < 20 ? "text-amber-400" : "text-muted"}`}>{remaining}</span>
+              <span className={`text-sm ${remaining < 20 ? "text-danger" : "text-muted"}`}>{remaining}</span>
             ) : null}
             <button
               type="submit"
               disabled={busy || (!text.trim() && !file) || text.length > LIMIT}
-              className={`${primaryButtonClass} h-9 px-4`}
+              className={`${contrastButtonClass} h-9 px-4`}
             >
-              {busy ? "Публикация…" : "Пост"}
+              {busy ? "Публикация…" : "Опубликовать"}
             </button>
           </div>
         </div>

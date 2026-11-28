@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-black" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
       <SearchView />
     </Suspense>
   );

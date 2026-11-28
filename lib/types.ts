@@ -21,10 +21,14 @@ export type Post = {
   media_url: string | null;
   media_type: "image" | "video" | null;
   created_at: string;
+  is_pinned: boolean;
   author: Author;
   like_count: number;
   comment_count: number;
+  repost_count: number;
   liked_by_me: boolean;
+  reposted_by_me: boolean;
+  bookmarked_by_me: boolean;
 };
 
 export type Comment = {
@@ -34,4 +38,14 @@ export type Comment = {
   content: string;
   created_at: string;
   author: Author;
+};
+
+export type NotificationType = "like" | "comment" | "repost" | "follow";
+
+export type NotificationItem = {
+  id: string;
+  type: NotificationType;
+  actor: Author;
+  post: { id: string; content: string } | null;
+  created_at: string;
 };
