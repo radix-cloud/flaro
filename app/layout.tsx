@@ -1,0 +1,65 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { AuthProvider } from "@/components/auth-provider";
+import { PwaRegister } from "@/components/pwa-register";
+import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#000000",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "dark",
+};
+
+export const metadata: Metadata = {
+  title: {
+    default: "Flaro",
+    template: "%s",
+  },
+  description: "Flaro — тёмная соцсеть с лентой, фото, видео и профилями.",
+  applicationName: "Flaro",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black",
+    title: "Flaro",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ru" className={`${inter.className} h-full antialiased`}>
+      <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#000000" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="apple-mobile-web-app-title" content="Flaro" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+      </head>
+      <body className="min-h-dvh bg-black text-foreground">
+        <AuthProvider>
+          <PwaRegister />
+          {children}
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --background: #000000;
+  --foreground: #e7e9ea;
+  --muted: #71767b;
+  --border: #2f3336;
+  --accent: #6d5efc;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent);
+}
+
+html {
+  background: #000;
+}
+
+body {
+  min-height: 100dvh;
+  background: #000;
+  color: var(--foreground);
+}
+
+::selection {
+  background: #6d5efc;
+  color: white;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2f3336;
+  border-radius: 999px;
+}
+
+button,
+a,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes badge-shine {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.28);
+  }
+}
+
+.verified-mark {
+  animation: badge-shine 2.8s ease-in-out infinite;
+}

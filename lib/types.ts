@@ -1,0 +1,37 @@
+export type Author = {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  is_verified: boolean;
+  badge_text: string | null;
+};
+
+export type Profile = Author & {
+  phone: string | null;
+  bio: string;
+  banner_url: string | null;
+  created_at: string;
+};
+
+export type Post = {
+  id: string;
+  user_id: string;
+  content: string;
+  media_url: string | null;
+  media_type: "image" | "video" | null;
+  created_at: string;
+  author: Author;
+  like_count: number;
+  comment_count: number;
+  liked_by_me: boolean;
+};
+
+export type Comment = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  author: Author;
+};

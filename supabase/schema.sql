@@ -1,0 +1,180 @@
+-- Flaro: выполните этот файл целиком в Supabase → SQL Editor.
+-- Затем в Authentication → Providers оставьте Email включённым.
+-- Галочку создателя выдаёт только правка строки в таблице profiles:
+--   is_verified = true, badge_text = 'Создатель' (или любой другой текст плашки).
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  username text not null unique,
+  display_name text not null,
+  phone text,
+  bio text not null default '',
+  avatar_url text,
+  banner_url text,
+  is_verified boolean not null default false,
+  badge_text text,
+  created_at timestamptz not null default now(),
+  constraint profiles_username_format check (username ~ '^[a-z0-9_]{3,20}$'),
+  constraint profiles_display_name_len check (char_length(display_name) between 1 and 50),
+  constraint profiles_bio_len check (char_length(bio) <= 160)
+);
+
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null default '',
+  media_url text,
+  media_type text,
+  created_at timestamptz not null default now(),
+  constraint posts_media_type check (media_type is null or media_type in ('image', 'video')),
+  constraint posts_has_body check (char_length(btrim(content)) > 0 or media_url is not null),
+  constraint posts_content_len check (char_length(content) <= 280)
+);
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null,
+  created_at timestamptz not null default now(),
+  constraint comments_content_len check (char_length(btrim(content)) between 1 and 280)
+);
+
+create table if not exists public.likes (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  post_id uuid not null references public.posts (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+
+create index if not exists posts_created_at_idx on public.posts (created_at desc);
+create index if not exists posts_user_id_idx on public.posts (user_id, created_at desc);
+create index if not exists comments_post_id_idx on public.comments (post_id, created_at);
+create index if not exists likes_post_id_idx on public.likes (post_id);
+
+alter table public.profiles enable row level security;
+alter table public.posts enable row level security;
+alter table public.comments enable row level security;
+alter table public.likes enable row level security;
+
+drop policy if exists "profiles_select" on public.profiles;
+drop policy if exists "profiles_insert" on public.profiles;
+drop policy if exists "profiles_update" on public.profiles;
+create policy "profiles_select" on public.profiles for select using (true);
+create policy "profiles_insert" on public.profiles for insert to authenticated with check (auth.uid() = id);
+create policy "profiles_update" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+
+drop policy if exists "posts_select" on public.posts;
+drop policy if exists "posts_insert" on public.posts;
+drop policy if exists "posts_delete" on public.posts;
+create policy "posts_select" on public.posts for select using (true);
+create policy "posts_insert" on public.posts for insert to authenticated with check (auth.uid() = user_id);
+create policy "posts_delete" on public.posts for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "comments_select" on public.comments;
+drop policy if exists "comments_insert" on public.comments;
+drop policy if exists "comments_delete" on public.comments;
+create policy "comments_select" on public.comments for select using (true);
+create policy "comments_insert" on public.comments for insert to authenticated with check (auth.uid() = user_id);
+create policy "comments_delete" on public.comments for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "likes_select" on public.likes;
+drop policy if exists "likes_insert" on public.likes;
+drop policy if exists "likes_delete" on public.likes;
+create policy "likes_select" on public.likes for select using (true);
+create policy "likes_insert" on public.likes for insert to authenticated with check (auth.uid() = user_id);
+create policy "likes_delete" on public.likes for delete to authenticated using (auth.uid() = user_id);
+
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+grant select on public.posts to anon, authenticated;
+grant insert, delete on public.posts to authenticated;
+grant select on public.comments to anon, authenticated;
+grant insert, delete on public.comments to authenticated;
+grant select on public.likes to anon, authenticated;
+grant insert, delete on public.likes to authenticated;
+
+-- Пользователь не может сам выдать себе галочку. Правка из Table Editor (без auth.uid) по-прежнему работает.
+create or replace function public.protect_profile_privileges()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is not null and auth.uid() = old.id then
+    new.id := old.id;
+    new.is_verified := old.is_verified;
+    new.badge_text := old.badge_text;
+    new.created_at := old.created_at;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_profile_privileges on public.profiles;
+create trigger protect_profile_privileges
+  before update on public.profiles
+  for each row execute function public.protect_profile_privileges();
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_username text;
+  new_name text;
+begin
+  new_username := lower(coalesce(new.raw_user_meta_data->>'username', 'user_' || substr(new.id::text, 1, 8)));
+  new_name := coalesce(nullif(btrim(new.raw_user_meta_data->>'display_name'), ''), 'Пользователь');
+  insert into public.profiles (id, username, display_name, phone)
+  values (
+    new.id,
+    new_username,
+    left(new_name, 50),
+    nullif(btrim(coalesce(new.raw_user_meta_data->>'phone', '')), '')
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+insert into storage.buckets (id, name, public)
+values ('media', 'media', true)
+on conflict (id) do update set public = excluded.public;
+
+drop policy if exists "media_public_read" on storage.objects;
+drop policy if exists "media_auth_insert" on storage.objects;
+drop policy if exists "media_auth_update" on storage.objects;
+drop policy if exists "media_auth_delete" on storage.objects;
+
+create policy "media_public_read" on storage.objects
+  for select using (bucket_id = 'media');
+
+create policy "media_auth_insert" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "media_auth_update" on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "media_auth_delete" on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'media'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
