@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useI18n } from "@/components/i18n-provider";
 import { formatRelative } from "@/lib/format";
 
 export function Logo({ withWord = true, size = 32 }: { withWord?: boolean; size?: number }) {
@@ -56,12 +57,13 @@ export function VerifiedBadge({
   text?: string | null;
   size?: "sm" | "lg";
 }) {
+  const { t } = useI18n();
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle">
       <svg
         viewBox="0 0 22 22"
         role="img"
-        aria-label="Подтверждённый аккаунт"
+        aria-label={t("common.verifiedAccount")}
         className={`${size === "lg" ? "h-[22px] w-[22px]" : "h-5 w-5"} shrink-0 text-[#1D9BF0]`}
         fill="currentColor"
       >
@@ -105,14 +107,15 @@ export function NameRow({
   iso?: string;
   size?: "sm" | "lg";
 }) {
+  const { t, locale } = useI18n();
   const [time, setTime] = useState("");
   useEffect(() => {
     if (!iso) return;
-    const update = () => setTime(formatRelative(iso));
+    const update = () => setTime(formatRelative(iso, locale, t));
     update();
     const timer = window.setInterval(update, 60_000);
     return () => window.clearInterval(timer);
-  }, [iso]);
+  }, [iso, locale, t]);
 
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">

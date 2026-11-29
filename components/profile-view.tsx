@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { usePreferences } from "@/components/preferences-provider";
 import { Feed } from "@/components/feed";
+import { useI18n } from "@/components/i18n-provider";
 import { Avatar, contrastButtonClass, outlineButtonClass, primaryButtonClass, VerifiedBadge } from "@/components/ui";
 import { fetchFollowCounts, isFollowing, setFollow, type FollowCounts } from "@/lib/follows";
 import { formatCount, formatJoined } from "@/lib/format";
@@ -15,6 +16,7 @@ import type { Profile } from "@/lib/types";
 
 export function ProfileView({ username }: { username: string }) {
   const { user, profile: me, refreshProfile, configured } = useAuth();
+  const { t, locale } = useI18n();
   const prefs = usePreferences();
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -39,7 +41,7 @@ export function ProfileView({ username }: { username: string }) {
       .then(({ data, error: loadError }) => {
         if (!active) return;
         if (loadError) {
-          setError(errorText(loadError));
+          setError(errorText(loadError, t));
           setState("error");
           return;
         }
@@ -54,7 +56,7 @@ export function ProfileView({ username }: { username: string }) {
     return () => {
       active = false;
     };
-  }, [configured, username, me?.avatar_url, me?.banner_url, me?.display_name, me?.bio]);
+  }, [configured, username, me?.avatar_url, me?.banner_url, me?.display_name, me?.bio, t]);
 
   useEffect(() => {
     if (!configured || !profile) return;
@@ -76,14 +78,14 @@ export function ProfileView({ username }: { username: string }) {
   }, [configured, profile, user]);
 
   if (!configured) {
-    return <p className="px-4 py-10 text-center text-muted">Профиль откроется после подключения Supabase.</p>;
+    return <p className="px-4 py-10 text-center text-muted">{t("profile.notConfigured")}</p>;
   }
   if (state === "loading") return <div className="h-56 animate-pulse bg-hover" />;
   if (state === "error") return <p className="px-4 py-10 text-center text-danger">{error}</p>;
   if (state === "missing" || !profile) {
     return (
       <div className="px-6 py-16 text-center">
-        <p className="text-xl font-bold">Такого профиля нет</p>
+        <p className="text-xl font-bold">{t("profile.missing")}</p>
         <p className="mt-2 text-muted">@{username}</p>
       </div>
     );
@@ -106,7 +108,7 @@ export function ProfileView({ username }: { username: string }) {
     } catch (cause) {
       setFollowing(!next);
       setCounts((current) => ({ ...current, followers: current.followers + (next ? -1 : 1) }));
-      setFollowError(errorText(cause));
+      setFollowError(errorText(cause, t));
     } finally {
       setFollowBusy(false);
     }
@@ -124,20 +126,30 @@ export function ProfileView({ username }: { username: string }) {
           </div>
           {own ? (
             <button type="button" className={`${outlineButtonClass} mb-1`} onClick={() => setEditing(true)}>
-              Изменить профиль
+              {t("profile.edit")}
             </button>
           ) : user ? (
-            <button
-              type="button"
-              disabled={followBusy}
-              onClick={() => void toggleFollow()}
-              className={`${following ? outlineButtonClass : contrastButtonClass} mb-1 disabled:opacity-50`}
-            >
-              {following ? "Вы подписаны" : "Подписаться"}
-            </button>
+            <div className="mb-1 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={followBusy}
+                onClick={() => void toggleFollow()}
+                className={`${following ? outlineButtonClass : contrastButtonClass} disabled:opacity-50`}
+              >
+                {following ? t("profile.followingState") : t("profile.follow")}
+              </button>
+              <Link
+                href={`/messages/${profile.username}`}
+                aria-label={t("profile.message")}
+                title={t("profile.message")}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line transition hover:bg-hover"
+              >
+                <MessageIcon />
+              </Link>
+            </div>
           ) : (
             <Link href="/login" className={`${contrastButtonClass} mb-1`}>
-              Подписаться
+              {t("profile.follow")}
             </Link>
           )}
         </div>
@@ -148,10 +160,10 @@ export function ProfileView({ username }: { username: string }) {
         <p className="text-muted">@{profile.username}</p>
         <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted">
           <span>
-            <b className="font-bold text-foreground">{formatCount(counts.following)}</b> Читаемые
+            <b className="font-bold text-foreground">{formatCount(counts.following, locale)}</b> {t("profile.followingLabel")}
           </span>
           <span>
-            <b className="font-bold text-foreground">{formatCount(counts.followers)}</b> Подписчики
+            <b className="font-bold text-foreground">{formatCount(counts.followers, locale)}</b> {t("profile.followers")}
           </span>
         </div>
         {followError ? <p className="mt-2 text-sm text-danger">{followError}</p> : null}
@@ -162,9 +174,9 @@ export function ProfileView({ username }: { username: string }) {
             {profile.phone}
           </p>
         ) : null}
-        <p className="mt-3 text-sm text-muted">Регистрация: {formatJoined(profile.created_at)}</p>
+        <p className="mt-3 text-sm text-muted">{t("profile.joined", { date: formatJoined(profile.created_at, locale) })}</p>
       </div>
-      <div className="border-b border-line px-4 py-3 text-sm font-bold">Посты</div>
+      <div className="border-b border-line px-4 py-3 text-sm font-bold">{t("profile.posts")}</div>
       <Feed userId={profile.id} />
       {editing ? (
         <EditProfileDialog
@@ -190,6 +202,7 @@ function EditProfileDialog({
   onClose: () => void;
   onSaved: (profile: Profile) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [bio, setBio] = useState(profile.bio ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -203,26 +216,26 @@ function EditProfileDialog({
   async function save() {
     const name = displayName.trim();
     if (name.length < 1 || name.length > 50) {
-      setError("Имя должно быть от 1 до 50 символов");
+      setError(t("validation.name"));
       return;
     }
     if (bio.trim().length > 160) {
-      setError("Описание не длиннее 160 символов");
+      setError(t("profile.edit.bioTooLong"));
       return;
     }
     if (phone.trim() && !/^[0-9+\-\s()]{7,20}$/.test(phone.trim())) {
-      setError("Телефон выглядит неверно");
+      setError(t("validation.phone"));
       return;
     }
     setBusy(true);
     setError("");
     try {
       const supabase = getSupabase();
-      if (!supabase) throw new Error("Supabase не настроен");
+      if (!supabase) throw new Error(t("common.supabaseNotConfigured"));
       let nextAvatar = avatarUrl;
       let nextBanner = bannerUrl;
-      if (avatarFile) nextAvatar = (await uploadMedia(avatarFile, profile.id)).url;
-      if (bannerFile) nextBanner = (await uploadMedia(bannerFile, profile.id)).url;
+      if (avatarFile) nextAvatar = (await uploadMedia(avatarFile, profile.id, t)).url;
+      if (bannerFile) nextBanner = (await uploadMedia(bannerFile, profile.id, t)).url;
       const patch = {
         display_name: name,
         bio: bio.trim(),
@@ -239,7 +252,7 @@ function EditProfileDialog({
       if (updateError) throw updateError;
       await onSaved(data as Profile);
     } catch (cause) {
-      setError(errorText(cause));
+      setError(errorText(cause, t));
     } finally {
       setBusy(false);
     }
@@ -250,17 +263,17 @@ function EditProfileDialog({
       <div className="w-full max-w-lg rounded-2xl border border-line bg-background" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <button type="button" onClick={onClose} className="text-muted">
-            Закрыть
+            {t("common.close")}
           </button>
-          <h3 className="font-bold">Редактировать профиль</h3>
+          <h3 className="font-bold">{t("profile.edit.title")}</h3>
           <button type="button" disabled={busy} className={primaryButtonClass + " h-8 px-4 text-sm"} onClick={() => void save()}>
-            {busy ? "…" : "Сохранить"}
+            {busy ? "…" : t("common.save")}
           </button>
         </div>
         <div className="relative h-32 bg-surface-2">
           {bannerUrl ? <img src={bannerUrl} alt="" className="h-full w-full object-cover" /> : null}
           <label className="absolute inset-0 grid cursor-pointer place-items-center bg-black/30 text-sm font-semibold text-white">
-            Сменить баннер
+            {t("profile.edit.changeBanner")}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
@@ -279,7 +292,7 @@ function EditProfileDialog({
             <span className="rounded-full border-4 border-background">
               <Avatar url={avatarUrl} name={displayName || profile.display_name} size={88} />
             </span>
-            <span className="absolute inset-1 grid place-items-center rounded-full bg-black/40 text-xs font-semibold text-white">Фото</span>
+            <span className="absolute inset-1 grid place-items-center rounded-full bg-black/40 text-xs font-semibold text-white">{t("profile.edit.photo")}</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
@@ -294,14 +307,14 @@ function EditProfileDialog({
           </label>
           <div className="mt-2 flex gap-4 text-sm">
             <button type="button" className="text-muted transition hover:text-foreground" onClick={() => { setBannerFile(null); setBannerUrl(null); }}>
-              Убрать баннер
+              {t("profile.edit.removeBanner")}
             </button>
             <button type="button" className="text-muted transition hover:text-foreground" onClick={() => { setAvatarFile(null); setAvatarUrl(null); }}>
-              Убрать фото
+              {t("profile.edit.removePhoto")}
             </button>
           </div>
           <label className="mt-4 block text-sm text-muted">
-            Имя
+            {t("profile.edit.name")}
             <input
               value={displayName}
               maxLength={50}
@@ -310,7 +323,7 @@ function EditProfileDialog({
             />
           </label>
           <label className="mt-3 block text-sm text-muted">
-            Описание
+            {t("profile.edit.bio")}
             <textarea
               value={bio}
               maxLength={160}
@@ -320,12 +333,12 @@ function EditProfileDialog({
             />
           </label>
           <label className="mt-3 block text-sm text-muted">
-            Телефон
+            {t("profile.edit.phone")}
             <input
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               inputMode="tel"
-              placeholder="Необязательно"
+              placeholder={t("common.optional")}
               className="mt-1 h-11 w-full rounded-xl border border-line bg-transparent px-3 text-foreground outline-none focus:border-accent"
             />
           </label>
@@ -333,6 +346,15 @@ function EditProfileDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+function MessageIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M4 5.5h16a1 1 0 0 1 1 1V17a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
+      <path d="m4 7 8 5.5L20 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, useRefresh } from "@/components/auth-provider";
+import { useI18n } from "@/components/i18n-provider";
 import { Avatar, contrastButtonClass } from "@/components/ui";
 import { inspectMedia, uploadMedia } from "@/lib/media";
 import { errorText, getSupabase } from "@/lib/supabase";
@@ -17,6 +18,7 @@ export function ComposeBox({
   onPosted?: () => void;
 }) {
   const { user, profile, configured } = useAuth();
+  const { t } = useI18n();
   const { bump } = useRefresh();
   const router = useRouter();
   const inputId = useId();
@@ -43,7 +45,7 @@ export function ComposeBox({
   async function publish() {
     setError("");
     if (!configured) {
-      setError("Вставьте ключи Supabase в .env.local и перезапустите сервер");
+      setError(t("compose.errorNotConfigured"));
       return;
     }
     if (!user || !profile) {
@@ -59,12 +61,12 @@ export function ComposeBox({
       let mediaUrl: string | null = null;
       let mediaType: "image" | "video" | null = null;
       if (file) {
-        const uploaded = await uploadMedia(file, user.id);
+        const uploaded = await uploadMedia(file, user.id, t);
         mediaUrl = uploaded.url;
         mediaType = uploaded.mediaType;
       }
       const supabase = getSupabase();
-      if (!supabase) throw new Error("Supabase не настроен");
+      if (!supabase) throw new Error(t("common.supabaseNotConfigured"));
       const { error: insertError } = await supabase.from("posts").insert({
         user_id: user.id,
         content,
@@ -78,7 +80,7 @@ export function ComposeBox({
       onPosted?.();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (cause) {
-      setError(errorText(cause));
+      setError(errorText(cause, t));
     } finally {
       setBusy(false);
     }
@@ -102,7 +104,7 @@ export function ComposeBox({
           autoFocus={autoFocus}
           maxLength={LIMIT}
           rows={2}
-          placeholder={user ? "Что нового?" : "Войдите, чтобы написать"}
+          placeholder={user ? t("compose.placeholder") : t("compose.placeholderGuest")}
           className="max-h-60 w-full resize-none bg-transparent py-2 text-lg outline-none placeholder:text-muted"
           onChange={(event) => {
             setText(event.target.value);
@@ -126,7 +128,7 @@ export function ComposeBox({
             )}
             <button
               type="button"
-              aria-label="Убрать файл"
+              aria-label={t("compose.removeFile")}
               className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-lg"
               onClick={() => chooseFile(null)}
             >
@@ -139,7 +141,7 @@ export function ComposeBox({
           <label
             htmlFor={inputId}
             className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-accent hover:bg-accent/10"
-            title="Фото или видео"
+            title={t("compose.mediaTitle")}
           >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
               <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
@@ -155,7 +157,7 @@ export function ComposeBox({
                 const next = event.target.files?.[0];
                 event.target.value = "";
                 if (!next) return;
-                const problem = inspectMedia(next);
+                const problem = inspectMedia(next, t);
                 if (problem) {
                   setError(problem);
                   return;
@@ -174,7 +176,7 @@ export function ComposeBox({
               disabled={busy || (!text.trim() && !file) || text.length > LIMIT}
               className={`${contrastButtonClass} h-9 px-4`}
             >
-              {busy ? "Публикация…" : "Опубликовать"}
+              {busy ? t("compose.publishing") : t("compose.post")}
             </button>
           </div>
         </div>

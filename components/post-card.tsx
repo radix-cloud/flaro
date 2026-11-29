@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth, useRefresh } from "@/components/auth-provider";
+import { useI18n } from "@/components/i18n-provider";
 import { Avatar, NameRow } from "@/components/ui";
+import { RichText } from "@/components/rich-text";
+import { VideoPlayer } from "@/components/video-player";
 import { usePreferences } from "@/components/preferences-provider";
 import { formatCount } from "@/lib/format";
 import { errorText, getSupabase } from "@/lib/supabase";
@@ -13,6 +16,7 @@ import type { Comment, Post } from "@/lib/types";
 
 export function PostCard({ post, expanded = false }: { post: Post; expanded?: boolean }) {
   const { user } = useAuth();
+  const { t, locale } = useI18n();
   const { bump } = useRefresh();
   const prefs = usePreferences();
   const router = useRouter();
@@ -28,6 +32,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const [loadedPost, setLoadedPost] = useState(post);
   if (loadedPost !== post) {
@@ -58,7 +63,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
     if (likeError) {
       setLiked(!next);
       setLikeCount((count) => count + (next ? -1 : 1));
-      setError(errorText(likeError));
+      setError(errorText(likeError, t));
     }
   }
 
@@ -79,7 +84,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
     if (repostError) {
       setReposted(!next);
       setRepostCount((count) => count + (next ? -1 : 1));
-      setError(errorText(repostError));
+      setError(errorText(repostError, t));
     }
   }
 
@@ -98,7 +103,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
     const { error: bookmarkError } = await action;
     if (bookmarkError) {
       setBookmarked(!next);
-      setError(errorText(bookmarkError));
+      setError(errorText(bookmarkError, t));
     }
   }
 
@@ -112,19 +117,19 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
         .eq("user_id", post.user_id)
         .eq("is_pinned", true);
       if (clearError) {
-        setError(errorText(clearError));
+        setError(errorText(clearError, t));
         return;
       }
       const { error: pinError } = await supabase.from("posts").update({ is_pinned: true }).eq("id", post.id);
       if (pinError) {
-        setError(errorText(pinError));
+        setError(errorText(pinError, t));
         return;
       }
       setPinned(true);
     } else {
       const { error: unpinError } = await supabase.from("posts").update({ is_pinned: false }).eq("id", post.id);
       if (unpinError) {
-        setError(errorText(unpinError));
+        setError(errorText(unpinError, t));
         return;
       }
       setPinned(false);
@@ -137,19 +142,54 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
     if (!supabase) return;
     const { error: deleteError } = await supabase.from("posts").delete().eq("id", post.id);
     if (deleteError) {
-      setError(errorText(deleteError));
+      setError(errorText(deleteError, t));
       return;
     }
     if (pathname.startsWith("/post/")) router.push("/");
     else bump();
   }
 
+  async function share() {
+    const url = `${window.location.origin}/post/${post.id}`;
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      const field = document.createElement("textarea");
+      field.value = url;
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      try {
+        document.execCommand("copy");
+        ok = true;
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(field);
+    }
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } else {
+      setError(t("post.copyFailed"));
+    }
+  }
+
   return (
-    <article className="border-b border-line px-4 py-3 transition hover:bg-hover">
+    <>
+      <article className="border-b border-line px-4 py-3 transition hover:bg-hover">
       {pinned ? (
         <p className="mb-1 flex items-center gap-2 pl-[52px] text-xs font-semibold text-muted">
           <PinIcon />
-          Закреплено
+          {t("post.pinned")}
         </p>
       ) : null}
       <div className="flex gap-3">
@@ -163,7 +203,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
               <div className="relative shrink-0">
                 <button
                   type="button"
-                  aria-label="Действия с постом"
+                  aria-label={t("post.actions")}
                   aria-expanded={menuOpen}
                   className="rounded-full px-2 text-muted hover:bg-accent/10 hover:text-accent"
                   onClick={() => setMenuOpen((value) => !value)}
@@ -188,7 +228,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
                           void togglePin();
                         }}
                       >
-                        {pinned ? "Открепить от профиля" : "Закрепить в профиле"}
+                        {pinned ? t("post.unpin") : t("post.pin")}
                       </button>
                       {confirmDelete ? (
                         <button
@@ -196,7 +236,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
                           className="block w-full px-4 py-3 text-left text-sm font-semibold text-danger hover:bg-danger/10"
                           onClick={() => void removePost()}
                         >
-                          Подтвердить удаление
+                          {t("post.confirmDelete")}
                         </button>
                       ) : (
                         <button
@@ -204,7 +244,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
                           className="block w-full px-4 py-3 text-left text-sm font-semibold text-danger hover:bg-danger/10"
                           onClick={() => setConfirmDelete(true)}
                         >
-                          Удалить
+                          {t("post.delete")}
                         </button>
                       )}
                     </div>
@@ -214,9 +254,17 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
             ) : null}
           </div>
           {post.content ? (
-            <Link href={`/post/${post.id}`} className="mt-1 block whitespace-pre-wrap break-words text-[15px] leading-6">
-              {post.content}
-            </Link>
+            <div
+              role="link"
+              tabIndex={0}
+              onClick={() => router.push(`/post/${post.id}`)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") router.push(`/post/${post.id}`);
+              }}
+              className="mt-1 cursor-pointer whitespace-pre-wrap break-words text-[15px] leading-6"
+            >
+              <RichText text={post.content} />
+            </div>
           ) : null}
           {post.media_url && post.media_type === "image" ? (
             <Link href={`/post/${post.id}`} className="mt-3 block overflow-hidden rounded-2xl border border-line">
@@ -224,16 +272,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
             </Link>
           ) : null}
           {post.media_url && post.media_type === "video" ? (
-            <video
-              src={post.media_url}
-              controls
-              playsInline
-              preload="metadata"
-              autoPlay={prefs.autoplayVideo}
-              loop={prefs.autoplayVideo}
-              muted={prefs.autoplayVideo}
-              className="mt-3 max-h-[520px] w-full rounded-2xl border border-line bg-black"
-            />
+            <VideoPlayer src={post.media_url} autoplay={prefs.autoplayVideo} />
           ) : null}
           {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
           <div className="mt-2 flex max-w-md items-center gap-1 text-muted">
@@ -243,7 +282,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
               onClick={() => setOpen((value) => !value)}
             >
               <ChatIcon />
-              <span className="min-w-4 text-sm">{formatCount(commentCount)}</span>
+              <span className="min-w-4 text-sm">{formatCount(commentCount, locale)}</span>
             </button>
             <button
               type="button"
@@ -252,10 +291,10 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
               }`}
               onClick={() => void toggleRepost()}
               aria-pressed={reposted}
-              aria-label="Репост"
+              aria-label={t("post.repost")}
             >
               <RepostIcon />
-              <span className="min-w-4 text-sm">{formatCount(repostCount)}</span>
+              <span className="min-w-4 text-sm">{formatCount(repostCount, locale)}</span>
             </button>
             <button
               type="button"
@@ -266,7 +305,7 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
               aria-pressed={liked}
             >
               <HeartIcon filled={liked} />
-              <span className="min-w-4 text-sm">{formatCount(likeCount)}</span>
+              <span className="min-w-4 text-sm">{formatCount(likeCount, locale)}</span>
             </button>
             <button
               type="button"
@@ -275,20 +314,41 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
               }`}
               onClick={() => void toggleBookmark()}
               aria-pressed={bookmarked}
-              aria-label="В закладки"
+              aria-label={t("post.bookmark")}
             >
               <BookmarkIcon filled={bookmarked} />
             </button>
+            <button
+              type="button"
+              className="group inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 transition hover:bg-accent/10 hover:text-accent"
+              onClick={() => void share()}
+              aria-label={t("post.share")}
+              title={t("post.copyLink")}
+            >
+              <ShareIcon />
+            </button>
           </div>
+          {expanded ? (
+            <p className="mt-2 text-sm text-muted">{t("post.views", { count: formatCount(post.views, locale) })}</p>
+          ) : null}
           {open ? <CommentThread postId={post.id} onCount={setCommentCount} /> : null}
         </div>
       </div>
-    </article>
+      </article>
+      {copied ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 md:bottom-8">
+          <span className="rounded-full bg-contrast px-4 py-2 text-sm font-semibold text-contrast-ink shadow-lg">
+            {t("post.linkCopied")}
+          </span>
+        </div>
+      ) : null}
+    </>
   );
 }
 
 function CommentThread({ postId, onCount }: { postId: string; onCount: (count: number) => void }) {
   const { user, profile } = useAuth();
+  const { t } = useI18n();
   const [comments, setComments] = useState<Comment[]>([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -301,7 +361,7 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
       setComments(rows);
       onCount(rows.length);
     } catch (cause) {
-      setError(errorText(cause));
+      setError(errorText(cause, t));
     } finally {
       setLoading(false);
     }
@@ -318,13 +378,13 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
       })
       .catch((cause) => {
         if (!active) return;
-        setError(errorText(cause));
+        setError(errorText(cause, t));
         setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [postId, onCount]);
+  }, [postId, onCount, t]);
 
   async function send() {
     const content = text.trim();
@@ -333,7 +393,7 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
     setError("");
     try {
       const supabase = getSupabase();
-      if (!supabase) throw new Error("Supabase не настроен");
+      if (!supabase) throw new Error(t("common.supabaseNotConfigured"));
       const { error: insertError } = await supabase.from("comments").insert({
         post_id: postId,
         user_id: user.id,
@@ -343,7 +403,7 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
       setText("");
       await load();
     } catch (cause) {
-      setError(errorText(cause));
+      setError(errorText(cause, t));
     } finally {
       setBusy(false);
     }
@@ -354,7 +414,7 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
     if (!supabase) return;
     const { error: deleteError } = await supabase.from("comments").delete().eq("id", id);
     if (deleteError) {
-      setError(errorText(deleteError));
+      setError(errorText(deleteError, t));
       return;
     }
     await load();
@@ -362,8 +422,8 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
 
   return (
     <div className="mt-3 border-t border-line pt-3">
-      {loading ? <p className="text-sm text-muted">Загрузка комментариев…</p> : null}
-      {!loading && comments.length === 0 ? <p className="text-sm text-muted">Пока нет комментариев</p> : null}
+      {loading ? <p className="text-sm text-muted">{t("comments.loading")}</p> : null}
+      {!loading && comments.length === 0 ? <p className="text-sm text-muted">{t("comments.empty")}</p> : null}
       <ul className="space-y-3">
         {comments.map((comment) => (
           <li key={comment.id} className="flex gap-2.5">
@@ -375,7 +435,7 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
               <p className="whitespace-pre-wrap break-words text-[15px]">{comment.content}</p>
               {user?.id === comment.user_id ? (
                 <button type="button" className="text-xs text-muted hover:text-danger" onClick={() => void remove(comment.id)}>
-                  Удалить
+                  {t("post.delete")}
                 </button>
               ) : null}
             </div>
@@ -395,16 +455,16 @@ function CommentThread({ postId, onCount }: { postId: string; onCount: (count: n
             value={text}
             maxLength={280}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Написать комментарий"
+            placeholder={t("comments.placeholder")}
             className="h-10 min-w-0 flex-1 rounded-full bg-surface-2 px-4 outline-none ring-1 ring-transparent placeholder:text-muted focus:ring-accent"
           />
           <button type="submit" disabled={busy || !text.trim()} className="text-sm font-bold text-accent disabled:opacity-40">
-            Ответить
+            {t("comments.reply")}
           </button>
         </form>
       ) : (
         <Link href="/login" className="mt-3 inline-block text-sm font-semibold text-accent">
-          Войдите, чтобы комментировать
+          {t("comments.login")}
         </Link>
       )}
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
@@ -452,6 +512,16 @@ function PinIcon() {
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
       <path d="M15.5 3.5 20.5 8.5l-3 1-2 4.5-3.5-3.5L7 13.5l-2-2 3-3.5 4.5-2 1-3Z" strokeLinejoin="round" />
       <path d="m8.5 15.5-5 5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M12 15V4" strokeLinecap="round" />
+      <path d="m8 8 4-4 4 4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6 12v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

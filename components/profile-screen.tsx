@@ -8,7 +8,7 @@ export function ProfileScreen() {
   const params = useParams<{ username: string }>();
   const username = decodeURIComponent(params.username ?? "");
   return (
-    <AppShell title="Профиль">
+    <AppShell title="profile.title">
       <ProfileView username={username} />
     </AppShell>
   );

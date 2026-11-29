@@ -5,7 +5,7 @@ import type { Author, Comment, Post } from "@/lib/types";
 const AUTHOR_FIELDS = "id, username, display_name, avatar_url, is_verified, badge_text";
 
 const POST_SELECT = `
-  id, user_id, content, media_url, media_type, created_at, is_pinned,
+  id, user_id, content, media_url, media_type, created_at, is_pinned, views,
   author:profiles!user_id (${AUTHOR_FIELDS}),
   likes(count),
   comments(count),
@@ -27,6 +27,7 @@ type RawPost = {
   media_type: "image" | "video" | null;
   created_at: string;
   is_pinned: boolean;
+  views: number;
   author: Author | Author[] | null;
   likes: CountRow[] | null;
   comments: CountRow[] | null;
@@ -47,6 +48,7 @@ export type PostFilter = {
   postId?: string;
   userIds?: string[];
   postIds?: string[];
+  text?: string;
 };
 
 type MineFlags = {
@@ -66,6 +68,7 @@ function mapPost(raw: RawPost, mine: MineFlags): Post | null {
     media_type: raw.media_type,
     created_at: raw.created_at,
     is_pinned: Boolean(raw.is_pinned),
+    views: raw.views ?? 0,
     author,
     like_count: raw.likes?.[0]?.count ?? 0,
     comment_count: raw.comments?.[0]?.count ?? 0,
@@ -108,6 +111,7 @@ export async function fetchPosts(filter?: PostFilter, currentUserId?: string | n
   if (filter?.postId) query = query.eq("id", filter.postId);
   if (filter?.userIds) query = query.in("user_id", filter.userIds);
   if (filter?.postIds) query = query.in("id", filter.postIds);
+  if (filter?.text) query = query.ilike("content", `%${filter.text}%`);
 
   const { data, error } = await query;
   if (error) throw error;
@@ -166,4 +170,15 @@ export async function fetchComments(postId: string) {
       return { ...row, author };
     })
     .filter((row): row is Comment => row !== null);
+}
+
+/** Инкремент счётчика просмотров поста (через security definer функцию). */
+export async function incrementPostViews(postId: string) {
+  const supabase = getSupabase();
+  if (!supabase) return;
+  try {
+    await supabase.rpc("increment_post_views", { p_post_id: postId });
+  } catch {
+    // Просмотры не критичны — игнорируем сбой.
+  }
 }

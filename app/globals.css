@@ -77,3 +77,22 @@ input,
 textarea {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Анимации мобильного бокового меню (без градиентов) */
+@keyframes flaro-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes flaro-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

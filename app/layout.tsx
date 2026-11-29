@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
 import { PreferencesProvider } from "@/components/preferences-provider";
+import { I18nProvider } from "@/components/i18n-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
     default: "Flaro",
     template: "%s",
   },
-  description: "Flaro — тёмная соцсеть с лентой, фото, видео и профилями.",
+  description: "Flaro — a social network with a feed, photos, videos and profiles.",
   applicationName: "Flaro",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ru" className={`${inter.className} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.className} h-full antialiased`}>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#000000" />
@@ -56,15 +57,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var p=JSON.parse(localStorage.getItem('flaro-settings')||'{}');var light=p&&p.theme==='light';document.documentElement.classList.toggle('light',!!light);if(light){var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('content','#ffffff');}}}catch(e){}})();",
+              "(function(){try{var p=JSON.parse(localStorage.getItem('flaro-settings')||'{}');var light=p&&p.theme==='light';document.documentElement.classList.toggle('light',!!light);if(light){var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('content','#ffffff');}}var l=localStorage.getItem('flaro-language');if(['en','ru','fr','de','ro'].indexOf(l)>=0){document.documentElement.lang=l;}}catch(e){}})();",
           }}
         />
       </head>
       <body className="min-h-dvh bg-background text-foreground">
         <AuthProvider>
           <PreferencesProvider>
-            <PwaRegister />
-            {children}
+            <I18nProvider>
+              <PwaRegister />
+              {children}
+            </I18nProvider>
           </PreferencesProvider>
         </AuthProvider>
       </body>

@@ -28,14 +28,16 @@ create table if not exists public.posts (
   media_url text,
   media_type text,
   is_pinned boolean not null default false,
+  views integer not null default 0,
   created_at timestamptz not null default now(),
   constraint posts_media_type check (media_type is null or media_type in ('image', 'video')),
   constraint posts_has_body check (char_length(btrim(content)) > 0 or media_url is not null),
   constraint posts_content_len check (char_length(content) <= 280)
 );
 
--- Для уже существующих баз: добавляем поле закреплённого поста.
+-- Для уже существующих баз: добавляем поле закреплённого поста и счётчик просмотров.
 alter table public.posts add column if not exists is_pinned boolean not null default false;
+alter table public.posts add column if not exists views integer not null default 0;
 
 create table if not exists public.comments (
   id uuid primary key default gen_random_uuid(),
@@ -75,6 +77,29 @@ create table if not exists public.bookmarks (
   primary key (user_id, post_id)
 );
 
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  sender_id uuid not null references public.profiles (id) on delete cascade,
+  receiver_id uuid not null references public.profiles (id) on delete cascade,
+  content text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint messages_no_self check (sender_id <> receiver_id),
+  constraint messages_content_len check (char_length(btrim(content)) between 1 and 2000)
+);
+
+-- Общий онлайн-холст «Пиксель-Батл»: одна строка = один закрашенный пиксель.
+create table if not exists public.pixel_canvas (
+  x integer not null,
+  y integer not null,
+  color text not null,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  updated_at timestamptz not null default now(),
+  primary key (x, y),
+  constraint pixel_canvas_bounds check (x between 0 and 63 and y between 0 and 63),
+  constraint pixel_canvas_color check (color ~ '^#[0-9A-Fa-f]{6}$')
+);
+
 create index if not exists posts_created_at_idx on public.posts (created_at desc);
 create index if not exists posts_user_id_idx on public.posts (user_id, created_at desc);
 create index if not exists posts_pinned_idx on public.posts (user_id, is_pinned desc);
@@ -84,6 +109,8 @@ create index if not exists follows_following_idx on public.follows (following_id
 create index if not exists follows_follower_idx on public.follows (follower_id);
 create index if not exists reposts_post_id_idx on public.reposts (post_id);
 create index if not exists bookmarks_user_id_idx on public.bookmarks (user_id, created_at desc);
+create index if not exists messages_sender_idx on public.messages (sender_id, created_at desc);
+create index if not exists messages_receiver_idx on public.messages (receiver_id, created_at desc);
 
 alter table public.profiles enable row level security;
 alter table public.posts enable row level security;
@@ -92,6 +119,8 @@ alter table public.likes enable row level security;
 alter table public.follows enable row level security;
 alter table public.reposts enable row level security;
 alter table public.bookmarks enable row level security;
+alter table public.messages enable row level security;
+alter table public.pixel_canvas enable row level security;
 
 drop policy if exists "profiles_select" on public.profiles;
 drop policy if exists "profiles_insert" on public.profiles;
@@ -144,6 +173,29 @@ create policy "bookmarks_select" on public.bookmarks for select using (auth.uid(
 create policy "bookmarks_insert" on public.bookmarks for insert to authenticated with check (auth.uid() = user_id);
 create policy "bookmarks_delete" on public.bookmarks for delete to authenticated using (auth.uid() = user_id);
 
+drop policy if exists "messages_select" on public.messages;
+drop policy if exists "messages_insert" on public.messages;
+drop policy if exists "messages_update" on public.messages;
+drop policy if exists "messages_delete" on public.messages;
+create policy "messages_select" on public.messages for select to authenticated
+  using (auth.uid() = sender_id or auth.uid() = receiver_id);
+create policy "messages_insert" on public.messages for insert to authenticated
+  with check (auth.uid() = sender_id);
+create policy "messages_update" on public.messages for update to authenticated
+  using (auth.uid() = receiver_id) with check (auth.uid() = receiver_id);
+create policy "messages_delete" on public.messages for delete to authenticated
+  using (auth.uid() = sender_id);
+
+drop policy if exists "pixel_canvas_select" on public.pixel_canvas;
+drop policy if exists "pixel_canvas_insert" on public.pixel_canvas;
+drop policy if exists "pixel_canvas_update" on public.pixel_canvas;
+create policy "pixel_canvas_select" on public.pixel_canvas for select using (true);
+create policy "pixel_canvas_insert" on public.pixel_canvas for insert to authenticated
+  with check (auth.uid() = user_id);
+-- Перекрашивать клетку может любой, но записать себя автором — только себя.
+create policy "pixel_canvas_update" on public.pixel_canvas for update to authenticated
+  using (true) with check (auth.uid() = user_id);
+
 grant usage on schema public to anon, authenticated;
 grant select on public.profiles to anon, authenticated;
 grant insert, update on public.profiles to authenticated;
@@ -158,6 +210,43 @@ grant insert, delete on public.follows to authenticated;
 grant select on public.reposts to anon, authenticated;
 grant insert, delete on public.reposts to authenticated;
 grant select, insert, delete on public.bookmarks to authenticated;
+grant select, insert, update, delete on public.messages to authenticated;
+grant select on public.pixel_canvas to anon, authenticated;
+grant insert, update on public.pixel_canvas to authenticated;
+
+-- Счётчик просмотров: инкремент доступен всем, но только через функцию (обход политики update).
+create or replace function public.increment_post_views(p_post_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.posts set views = views + 1 where id = p_post_id;
+$$;
+
+grant execute on function public.increment_post_views(uuid) to anon, authenticated;
+
+-- Realtime для сообщений (безопасно, если уже включён).
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages'
+  ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
+
+-- Realtime для холста «Пиксель-Батл» (безопасно, если уже включён).
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'pixel_canvas'
+  ) then
+    alter publication supabase_realtime add table public.pixel_canvas;
+  end if;
+end $$;
 
 -- Пользователь не может сам выдать себе галочку. Правка из Table Editor (без auth.uid) по-прежнему работает.
 create or replace function public.protect_profile_privileges()

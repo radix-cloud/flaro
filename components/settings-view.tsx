@@ -6,27 +6,33 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/components/auth-provider";
 import { usePreferences } from "@/components/preferences-provider";
+import { useI18n } from "@/components/i18n-provider";
 import { Logo, VerifiedBadge } from "@/components/ui";
+import { LANGUAGES, type TranslationKey } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";
 import { errorText, getSupabase } from "@/lib/supabase";
 
-const APP_VERSION = "0.1.1";
+const APP_VERSION = "0.1.4";
 const PHONE_PATTERN = /^[0-9+\-\s()]{7,20}$/;
 
-const WHATS_NEW = [
-  "Подписки и подписчики: кнопка «Подписаться» в профилях и счётчики «Читаемые» и «Подписчики».",
-  "Вкладки в главной ленте: «Для вас» и «Подписки».",
-  "Закреплённый пост в профиле со значком «Закреплено».",
-  "Репосты и закладки под каждым постом.",
-  "Раздел «Уведомления»: лайки, комментарии, репосты и новые подписчики.",
-  "Обновлённый значок верификации и доработанный дизайн профиля.",
+/** Список нововведений блока «Что нового» — ключи словаря. */
+const WHATS_NEW_KEYS: TranslationKey[] = [
+  "settings.whatsNew.1",
+  "settings.whatsNew.2",
+  "settings.whatsNew.3",
+  "settings.whatsNew.4",
+  "settings.whatsNew.5",
+  "settings.whatsNew.6",
+  "settings.whatsNew.7",
+  "settings.whatsNew.8",
 ];
 
 export function SettingsView() {
   return (
-    <AppShell title="Настройки">
+    <AppShell title="settings.title">
       <div className="divide-y divide-line">
         <AppearanceSection />
+        <LanguageSection />
         <AccountSection />
         <FeedSection />
         <AboutSection />
@@ -38,13 +44,75 @@ export function SettingsView() {
 
 function AppearanceSection() {
   const prefs = usePreferences();
+  const { t } = useI18n();
   return (
-    <SettingsSection title="Внешний вид" description="Выберите тему оформления приложения.">
+    <SettingsSection title={t("settings.appearance.title")} description={t("settings.appearance.desc")}>
       <div className="flex items-center justify-between gap-4 px-4 py-3">
-        <span className="text-[15px]">Тема</span>
+        <span className="text-[15px]">{t("settings.theme")}</span>
         <div className="flex gap-1 rounded-full bg-surface-2 p-1">
-          <ThemeChoice label="Чёрная" active={prefs.theme === "dark"} onClick={() => setPreference("theme", "dark")} />
-          <ThemeChoice label="Белая" active={prefs.theme === "light"} onClick={() => setPreference("theme", "light")} />
+          <ThemeChoice
+            label={t("settings.theme.dark")}
+            active={prefs.theme === "dark"}
+            onClick={() => setPreference("theme", "dark")}
+          />
+          <ThemeChoice
+            label={t("settings.theme.light")}
+            active={prefs.theme === "light"}
+            onClick={() => setPreference("theme", "light")}
+          />
+        </div>
+      </div>
+    </SettingsSection>
+  );
+}
+
+/** Компактный выпадающий список выбора языка интерфейса. */
+function LanguageSection() {
+  const { t, lang, setLang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const current = LANGUAGES.find((item) => item.code === lang) ?? LANGUAGES[0];
+
+  return (
+    <SettingsSection title={t("settings.language.title")} description={t("settings.language.desc")}>
+      <div className="px-4 py-2">
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-left transition hover:bg-hover"
+        >
+          <span className="text-[15px] font-medium">{current.native}</span>
+          <ChevronIcon open={open} />
+        </button>
+
+        {/* Список плавно раскрывается по нажатию и сворачивается после выбора */}
+        <div
+          className={`grid overflow-hidden transition-all duration-300 ease-out ${
+            open ? "mt-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="min-h-0">
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+              {LANGUAGES.map((item) => {
+                const active = item.code === lang;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setLang(item.code);
+                      setOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-hover"
+                  >
+                    <span className="text-[15px] font-medium">{item.native}</span>
+                    {active ? <CheckIcon /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </SettingsSection>
@@ -68,6 +136,7 @@ function ThemeChoice({ label, active, onClick }: { label: string; active: boolea
 
 function AccountSection() {
   const { configured, user, profile, refreshProfile } = useAuth();
+  const { t } = useI18n();
   const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [phoneBusy, setPhoneBusy] = useState(false);
@@ -86,7 +155,7 @@ function AccountSection() {
     if (!supabase || !user) return;
     const value = phone.trim();
     if (value && !PHONE_PATTERN.test(value)) {
-      setPhoneError("Телефон выглядит неверно");
+      setPhoneError(t("validation.phone"));
       return;
     }
     setPhoneBusy(true);
@@ -95,9 +164,9 @@ function AccountSection() {
       if (error) throw error;
       await refreshProfile();
       setPhoneDraft(null);
-      setPhoneMessage("Номер телефона сохранён");
+      setPhoneMessage(t("settings.account.phoneSaved"));
     } catch (cause) {
-      setPhoneError(errorText(cause));
+      setPhoneError(errorText(cause, t));
     } finally {
       setPhoneBusy(false);
     }
@@ -109,7 +178,7 @@ function AccountSection() {
     const supabase = getSupabase();
     if (!supabase || !user) return;
     if (password.length < 6) {
-      setPasswordError("Пароль — минимум 6 символов");
+      setPasswordError(t("validation.password"));
       return;
     }
     setPasswordBusy(true);
@@ -117,9 +186,9 @@ function AccountSection() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       setPassword("");
-      setPasswordMessage("Пароль обновлён");
+      setPasswordMessage(t("settings.account.passwordUpdated"));
     } catch (cause) {
-      setPasswordError(errorText(cause));
+      setPasswordError(errorText(cause, t));
     } finally {
       setPasswordBusy(false);
     }
@@ -127,19 +196,19 @@ function AccountSection() {
 
   if (!configured) {
     return (
-      <SettingsSection title="Аккаунт" description="Email, телефон и пароль.">
-        <p className="px-4 py-4 text-sm text-muted">Подключите Supabase, чтобы управлять аккаунтом.</p>
+      <SettingsSection title={t("settings.account.title")} description={t("settings.account.desc")}>
+        <p className="px-4 py-4 text-sm text-muted">{t("settings.account.notConfigured")}</p>
       </SettingsSection>
     );
   }
 
   if (!user) {
     return (
-      <SettingsSection title="Аккаунт" description="Email, телефон и пароль.">
+      <SettingsSection title={t("settings.account.title")} description={t("settings.account.desc")}>
         <div className="px-4 py-4">
-          <p className="text-sm text-muted">Вы не вошли в аккаунт.</p>
+          <p className="text-sm text-muted">{t("settings.account.signedOut")}</p>
           <Link href="/login" className="mt-3 inline-flex h-10 items-center rounded-full bg-accent px-5 text-[15px] font-bold text-white">
-            Войти
+            {t("common.login")}
           </Link>
         </div>
       </SettingsSection>
@@ -147,21 +216,21 @@ function AccountSection() {
   }
 
   return (
-    <SettingsSection title="Аккаунт" description="Email, телефон и пароль.">
-      <SettingRow label="Email" hint="Используется для входа">
+    <SettingsSection title={t("settings.account.title")} description={t("settings.account.desc")}>
+      <SettingRow label={t("settings.account.email")} hint={t("settings.account.emailHint")}>
         <span className="text-[15px] text-muted">{user.email}</span>
       </SettingRow>
 
       <div className="px-4 py-3">
         <label className="block text-sm text-muted" htmlFor="settings-phone">
-          Номер телефона
+          {t("settings.account.phone")}
         </label>
         <div className="mt-1 flex gap-2">
           <input
             id="settings-phone"
             value={phone}
             inputMode="tel"
-            placeholder="Необязательно"
+            placeholder={t("common.optional")}
             onChange={(event) => setPhoneDraft(event.target.value)}
             className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-transparent px-3 text-foreground outline-none focus:border-accent"
           />
@@ -171,7 +240,7 @@ function AccountSection() {
             onClick={() => void savePhone()}
             className="h-11 shrink-0 rounded-full bg-accent px-5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40"
           >
-            {phoneBusy ? "…" : "Сохранить"}
+            {phoneBusy ? "…" : t("settings.account.save")}
           </button>
         </div>
         {phoneMessage ? <p className="mt-2 text-sm text-accent">{phoneMessage}</p> : null}
@@ -180,7 +249,7 @@ function AccountSection() {
 
       <div className="px-4 py-3">
         <label className="block text-sm text-muted" htmlFor="settings-password">
-          Новый пароль
+          {t("settings.account.newPassword")}
         </label>
         <div className="mt-1 flex gap-2">
           <input
@@ -188,7 +257,7 @@ function AccountSection() {
             type="password"
             autoComplete="new-password"
             value={password}
-            placeholder="Минимум 6 символов"
+            placeholder={t("settings.account.passwordPlaceholder")}
             onChange={(event) => setPassword(event.target.value)}
             className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-transparent px-3 text-foreground outline-none focus:border-accent"
           />
@@ -198,7 +267,7 @@ function AccountSection() {
             onClick={() => void savePassword()}
             className="h-11 shrink-0 rounded-full bg-accent px-5 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40"
           >
-            {passwordBusy ? "…" : "Сменить"}
+            {passwordBusy ? "…" : t("settings.account.change")}
           </button>
         </div>
         {passwordMessage ? <p className="mt-2 text-sm text-accent">{passwordMessage}</p> : null}
@@ -210,17 +279,18 @@ function AccountSection() {
 
 function FeedSection() {
   const prefs = usePreferences();
+  const { t } = useI18n();
   return (
-    <SettingsSection title="Приватность и лента" description="Настройки отображения контента.">
+    <SettingsSection title={t("settings.feed.title")} description={t("settings.feed.desc")}>
       <ToggleRow
-        label="Скрывать номер телефона от других"
-        description="Не показывать номер телефона в профилях"
+        label={t("settings.feed.hidePhone")}
+        description={t("settings.feed.hidePhoneDesc")}
         checked={prefs.hidePhone}
         onChange={(value) => setPreference("hidePhone", value)}
       />
       <ToggleRow
-        label="Автовоспроизведение видео"
-        description="Запускать видео в ленте автоматически без звука"
+        label={t("settings.feed.autoplay")}
+        description={t("settings.feed.autoplayDesc")}
         checked={prefs.autoplayVideo}
         onChange={(value) => setPreference("autoplayVideo", value)}
       />
@@ -230,15 +300,16 @@ function FeedSection() {
 
 function AboutSection() {
   const { profile } = useAuth();
+  const { t } = useI18n();
   const verified = profile?.is_verified ?? false;
-  const status = verified ? "Подтверждённый создатель" : "Обычный аккаунт";
+  const status = verified ? t("settings.about.statusVerified") : t("settings.about.statusRegular");
 
   return (
-    <SettingsSection title="О приложении Flaro" description="Версия, статус и создатель.">
-      <SettingRow label="Версия">
+    <SettingsSection title={t("settings.about.title")} description={t("settings.about.desc")}>
+      <SettingRow label={t("settings.about.version")}>
         <span className="text-[15px] text-muted">{APP_VERSION}</span>
       </SettingRow>
-      <SettingRow label="Статус аккаунта">
+      <SettingRow label={t("settings.about.status")}>
         <span className="flex items-center gap-1.5 text-[15px] text-muted">
           {status}
           {verified ? <VerifiedBadge /> : null}
@@ -248,28 +319,28 @@ function AboutSection() {
         <div className="rounded-2xl border border-line bg-surface p-4">
           <div className="flex items-center gap-2">
             <SparkIcon />
-            <h3 className="text-[15px] font-bold">Что нового в v{APP_VERSION}</h3>
+            <h3 className="text-[15px] font-bold">{t("settings.about.whatsNew", { version: APP_VERSION })}</h3>
           </div>
           <ul className="mt-3 space-y-2">
-            {WHATS_NEW.map((item) => (
-              <li key={item} className="flex gap-2 text-sm text-muted">
+            {WHATS_NEW_KEYS.map((key) => (
+              <li key={key} className="flex gap-2 text-sm text-muted">
                 <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                <span>{item}</span>
+                <span>{t(key)}</span>
               </li>
             ))}
           </ul>
         </div>
       </div>
       <div className="px-4 py-3">
-        <span className="block text-sm text-muted">Создатель</span>
+        <span className="block text-sm text-muted">{t("settings.about.creator")}</span>
         <div className="mt-2 flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
           <Logo withWord={false} size={44} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="truncate font-bold">Flaro</span>
-              <VerifiedBadge text="Создатель" size="lg" />
+              <VerifiedBadge text={t("settings.about.creatorBadge")} size="lg" />
             </div>
-            <p className="truncate text-sm text-muted">@flaro · официальный аккаунт приложения</p>
+            <p className="truncate text-sm text-muted">{t("settings.about.creatorHandle")}</p>
           </div>
         </div>
       </div>
@@ -279,6 +350,7 @@ function AboutSection() {
 
 function LogoutSection() {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -291,7 +363,7 @@ function LogoutSection() {
       router.push("/login");
       router.refresh();
     } catch (cause) {
-      setError(errorText(cause));
+      setError(errorText(cause, t));
       setBusy(false);
     }
   }
@@ -306,7 +378,7 @@ function LogoutSection() {
         onClick={() => void logout()}
         className="h-12 w-full rounded-full bg-danger text-[15px] font-bold text-white transition hover:brightness-110 disabled:opacity-50"
       >
-        {busy ? "Выходим…" : "Выйти из аккаунта"}
+        {busy ? t("settings.loggingOut") : t("settings.logout")}
       </button>
       {error ? <p className="mt-2 text-center text-sm text-danger">{error}</p> : null}
     </section>
@@ -372,6 +444,34 @@ function SparkIcon() {
     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" className="shrink-0 text-accent">
       <path d="M12 2.5l1.9 5.3 5.3 1.9-5.3 1.9L12 17l-1.9-5.4L4.8 9.7l5.3-1.9L12 2.5Z" />
       <path d="M18.5 15l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4Z" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 text-accent" aria-hidden>
+      <path d="M5 12.5 10 17.5 19 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Стрелка выпадающего списка: поворачивается при раскрытии. */
+function ChevronIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={`shrink-0 text-muted transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+    >
+      <path d="m6 9 6 6 6-6" />
     </svg>
   );
 }

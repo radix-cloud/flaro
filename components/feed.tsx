@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth, useRefresh } from "@/components/auth-provider";
+import { useI18n } from "@/components/i18n-provider";
 import { PostCard } from "@/components/post-card";
 import { errorText } from "@/lib/supabase";
 import { fetchPosts } from "@/lib/posts";
@@ -10,6 +11,7 @@ import type { Post } from "@/lib/types";
 
 export function Feed({ userId, mode = "all" }: { userId?: string; mode?: "all" | "following" }) {
   const { configured, loading: authLoading, user } = useAuth();
+  const { t } = useI18n();
   const { version } = useRefresh();
   const [posts, setPosts] = useState<Post[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -38,13 +40,13 @@ export function Feed({ userId, mode = "all" }: { userId?: string; mode?: "all" |
       })
       .catch((cause) => {
         if (!active) return;
-        setError(errorText(cause));
+        setError(errorText(cause, t));
         setState("error");
       });
     return () => {
       active = false;
     };
-  }, [authLoading, configured, user, userId, mode, version]);
+  }, [authLoading, configured, user, userId, mode, version, t]);
 
   if (!configured) return <SetupHint />;
   if (state === "loading") return <FeedSkeleton />;
@@ -52,9 +54,9 @@ export function Feed({ userId, mode = "all" }: { userId?: string; mode?: "all" |
   if (posts.length === 0) {
     return (
       <div className="px-6 py-16 text-center">
-        <p className="text-xl font-bold">Пока тихо</p>
+        <p className="text-xl font-bold">{t("feed.empty.title")}</p>
         <p className="mt-2 text-muted">
-          {mode === "following" ? "Подпишитесь на авторов, чтобы видеть их посты здесь." : "Напишите первый пост — текст, фото или видео."}
+          {mode === "following" ? t("feed.empty.following") : t("feed.empty.all")}
         </p>
       </div>
     );
@@ -86,19 +88,26 @@ function FeedSkeleton() {
 }
 
 function SetupHint() {
+  const { t } = useI18n();
   return (
     <div className="m-4 rounded-2xl border border-line bg-surface p-5">
-      <p className="text-lg font-bold">Подключите Supabase</p>
+      <p className="text-lg font-bold">{t("feed.setup.title")}</p>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted">
         <li>
-          В <code className="text-accent">.env.local</code> вставьте URL проекта и anon key.
+          {t("feed.setup.step1.before")}
+          <code className="text-accent">.env.local</code>
+          {t("feed.setup.step1.after")}
         </li>
         <li>
-          В SQL Editor выполните <code className="text-accent">supabase/schema.sql</code> — таблицы, права и бакет media.
+          {t("feed.setup.step2.before")}
+          <code className="text-accent">supabase/schema.sql</code>
+          {t("feed.setup.step2.after")}
         </li>
-        <li>Перезапустите dev-сервер и зарегистрируйтесь.</li>
+        <li>{t("feed.setup.step3")}</li>
         <li>
-          Галочка создателя: в таблице profiles поставьте <code className="text-accent">is_verified = true</code> и текст в{" "}
+          {t("feed.setup.step4.before")}
+          <code className="text-accent">is_verified = true</code>
+          {t("feed.setup.step4.after")}
           <code className="text-accent">badge_text</code>.
         </li>
       </ol>

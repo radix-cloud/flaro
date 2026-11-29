@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { TranslateFn } from "@/lib/i18n";
 
 const PLACEHOLDER_URL = "https://your-project.supabase.co";
 const PLACEHOLDER_KEY = "your-anon-key";
@@ -32,26 +33,40 @@ export function getSupabase() {
   return browserClient;
 }
 
-export function errorText(error: unknown) {
+/**
+ * Преобразует ошибку Supabase в понятный текст.
+ * Если передана функция перевода `t`, известные случаи локализуются.
+ */
+export function errorText(error: unknown, t?: TranslateFn) {
   const message =
     error && typeof error === "object" && "message" in error
       ? String((error as { message: unknown }).message)
       : "";
-  if (!message) return "Что-то пошло не так";
-  if (/duplicate key|profiles_username/i.test(message)) return "Этот никнейм уже занят";
-  if (/Invalid login credentials/i.test(message)) return "Неверный email или пароль";
-  if (/Database error saving new user/i.test(message)) {
-    return "Не удалось создать профиль. Проверьте ник и что выполнен supabase/schema.sql";
+  const tr = (key: Parameters<TranslateFn>[0], fallback: string) => (t ? t(key) : fallback);
+  if (!message) return tr("common.somethingWrong", "Something went wrong");
+  if (/duplicate key|profiles_username/i.test(message)) {
+    return tr("validation.usernameTaken", "This username is already taken");
   }
-  if (/Email not confirmed/i.test(message)) return "Сначала подтвердите email — письмо уже отправлено";
+  if (/Invalid login credentials/i.test(message)) {
+    return tr("error.invalidCredentials", "Wrong email or password");
+  }
+  if (/Database error saving new user/i.test(message)) {
+    return tr(
+      "error.profileCreateFailed",
+      "Could not create the profile. Check the username and that supabase/schema.sql has been run",
+    );
+  }
+  if (/Email not confirmed/i.test(message)) {
+    return tr("error.emailNotConfirmed", "Confirm your email first — the message has already been sent");
+  }
   if (/row-level security|permission denied/i.test(message)) {
-    return "Нет доступа. Выполните supabase/schema.sql в SQL Editor";
+    return tr("error.noAccess", "Access denied. Run supabase/schema.sql in the SQL Editor");
   }
   if (/bucket not found|Bucket not found/i.test(message)) {
-    return "Бакет media не найден. Выполните supabase/schema.sql";
+    return tr("error.bucketMissing", "The media bucket was not found. Run supabase/schema.sql");
   }
   if (/payload too large|exceeded the maximum/i.test(message)) {
-    return "Файл слишком большой";
+    return tr("error.tooLarge", "The file is too large");
   }
   return message;
 }

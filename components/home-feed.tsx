@@ -4,17 +4,19 @@ import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ComposeBox } from "@/components/compose-box";
 import { Feed } from "@/components/feed";
+import { useI18n } from "@/components/i18n-provider";
 
 type Tab = "for-you" | "following";
 
 export function HomeFeed() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>("for-you");
 
   return (
-    <AppShell title="Главная">
+    <AppShell title="home.title">
       <div className="flex border-b border-line">
-        <FeedTab label="Для вас" active={tab === "for-you"} onClick={() => setTab("for-you")} />
-        <FeedTab label="Подписки" active={tab === "following"} onClick={() => setTab("following")} />
+        <FeedTab label={t("home.forYou")} active={tab === "for-you"} onClick={() => setTab("for-you")} />
+        <FeedTab label={t("home.following")} active={tab === "following"} onClick={() => setTab("following")} />
       </div>
       <ComposeBox />
       {tab === "for-you" ? <Feed key="for-you" /> : <Feed key="following" mode="following" />}

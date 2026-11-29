@@ -5,20 +5,23 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Avatar, VerifiedBadge } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
+import { useI18n } from "@/components/i18n-provider";
 import { formatRelative } from "@/lib/format";
+import type { TranslationKey } from "@/lib/i18n";
 import { errorText } from "@/lib/supabase";
 import { fetchNotifications } from "@/lib/notifications";
 import type { NotificationItem, NotificationType } from "@/lib/types";
 
-const ACTION: Record<NotificationType, string> = {
-  like: "лайкнул(а) ваш пост",
-  comment: "оставил(а) комментарий",
-  repost: "сделал(а) репост",
-  follow: "подписался(лась) на вас",
+const ACTION_KEY: Record<NotificationType, TranslationKey> = {
+  like: "notifications.action.like",
+  comment: "notifications.action.comment",
+  repost: "notifications.action.repost",
+  follow: "notifications.action.follow",
 };
 
 export function NotificationsView() {
   const { configured, loading, user } = useAuth();
+  const { t, locale } = useI18n();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error" | "guest">("loading");
   const [error, setError] = useState("");
@@ -39,32 +42,32 @@ export function NotificationsView() {
       })
       .catch((cause) => {
         if (!active) return;
-        setError(errorText(cause));
+        setError(errorText(cause, t));
         setState("error");
       });
     return () => {
       active = false;
     };
-  }, [configured, loading, user]);
+  }, [configured, loading, user, t]);
 
   return (
-    <AppShell title="Уведомления">
-      {!configured ? <p className="px-4 py-8 text-muted">Уведомления откроются после подключения Supabase.</p> : null}
-      {configured && state === "loading" ? <p className="px-4 py-8 text-muted">Загрузка…</p> : null}
+    <AppShell title="notifications.title">
+      {!configured ? <p className="px-4 py-8 text-muted">{t("notifications.notConfigured")}</p> : null}
+      {configured && state === "loading" ? <p className="px-4 py-8 text-muted">{t("common.loading")}</p> : null}
       {configured && state === "guest" ? (
         <div className="px-6 py-16 text-center">
-          <p className="text-xl font-bold">Уведомления</p>
-          <p className="mt-2 text-muted">Войдите, чтобы видеть активность вокруг ваших постов.</p>
+          <p className="text-xl font-bold">{t("notifications.guestTitle")}</p>
+          <p className="mt-2 text-muted">{t("notifications.guestText")}</p>
           <Link href="/login" className="mt-4 inline-flex h-10 items-center rounded-full bg-contrast px-5 text-[15px] font-bold text-contrast-ink">
-            Войти
+            {t("common.login")}
           </Link>
         </div>
       ) : null}
       {configured && state === "error" ? <p className="px-4 py-8 text-center text-danger">{error}</p> : null}
       {configured && state === "ready" && items.length === 0 ? (
         <div className="px-6 py-16 text-center">
-          <p className="text-xl font-bold">Пока тихо</p>
-          <p className="mt-2 text-muted">Лайки, репосты, комментарии и подписки появятся здесь.</p>
+          <p className="text-xl font-bold">{t("notifications.empty.title")}</p>
+          <p className="mt-2 text-muted">{t("notifications.empty.text")}</p>
         </div>
       ) : null}
       {state === "ready" ? (
@@ -85,15 +88,15 @@ export function NotificationsView() {
                       <VerifiedBadge text={item.actor.badge_text} />
                     </>
                   ) : null}
-                  <span className="text-muted"> {ACTION[item.type]}</span>
+                  <span className="text-muted"> {t(ACTION_KEY[item.type])}</span>
                 </p>
-                <p className="mt-0.5 text-sm text-muted">{formatRelative(item.created_at)}</p>
+                <p className="mt-0.5 text-sm text-muted">{formatRelative(item.created_at, locale, t)}</p>
                 {item.post ? (
                   <Link
                     href={`/post/${item.post.id}`}
                     className="mt-2 block truncate rounded-xl border border-line px-3 py-2 text-sm text-muted transition hover:bg-hover"
                   >
-                    {item.post.content || "Медиавложение"}
+                    {item.post.content || t("notifications.media")}
                   </Link>
                 ) : null}
               </div>
