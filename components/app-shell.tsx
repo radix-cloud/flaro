@@ -28,6 +28,8 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
   const [composeOpen, setComposeOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const profileHref = profile ? `/profile/${profile.username}` : "/login";
+  // Экран диалога (/messages/[username]) сам управляет нижним отступом, чтобы не было двойного запаса.
+  const isChatDetail = /^\/messages\/.+/.test(pathname);
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -82,7 +84,11 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
           </div>
         </header>
 
-        <main className="min-h-dvh w-full min-w-0 max-w-[600px] border-line pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:border-x md:pb-0">
+        <main
+          className={`min-h-dvh w-full min-w-0 max-w-[600px] border-line md:border-x md:pb-0 ${
+            isChatDetail ? "pb-0" : "pb-[calc(4.5rem+env(safe-area-inset-bottom))]"
+          }`}
+        >
           <div className="sticky top-0 z-20 border-b border-line bg-background/80 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
             {/* Мобильная шапка: аватар слева, логотип по центру */}
             <div className="relative flex items-center px-3 py-2 md:hidden">
@@ -139,15 +145,17 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
         </MobileLink>
       </nav>
 
-      {/* Плавающая кнопка публикации */}
-      <button
-        type="button"
-        onClick={() => setComposeOpen(true)}
-        aria-label={t("nav.newPost")}
-        className="fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-contrast text-contrast-ink shadow-xl transition hover:opacity-90 md:hidden"
-      >
-        <PlusIcon />
-      </button>
+      {/* Плавающая кнопка публикации (скрыта в разделе сообщений, чтобы не перекрывать поле ввода) */}
+      {pathname.startsWith("/messages") ? null : (
+        <button
+          type="button"
+          onClick={() => setComposeOpen(true)}
+          aria-label={t("nav.newPost")}
+          className="fixed bottom-20 right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-contrast text-contrast-ink shadow-xl transition hover:opacity-90 md:hidden"
+        >
+          <PlusIcon />
+        </button>
+      )}
 
       {/* Боковое меню (Drawer) */}
       {drawerOpen ? <MobileDrawer onClose={() => setDrawerOpen(false)} /> : null}

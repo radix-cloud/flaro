@@ -5,9 +5,10 @@ import { useI18n } from "@/components/i18n-provider";
 
 /**
  * Видеоплеер в стиле X/TikTok:
- * - первый кадр виден сразу (preload="metadata", без чёрной заглушки);
- * - playsInline/muted/loop — воспроизведение прямо в ленте на iPhone без системного плеера;
- * - автозапуск через IntersectionObserver при попадании карточки в видимую область (~60%);
+ * - первый кадр виден сразу (preload="auto", без чёрной заглушки);
+ * - autoPlay/muted/loop/playsInline + webkit-playsinline — воспроизведение прямо в ленте на iPhone без системного плеера;
+ * - автозапуск через IntersectionObserver при попадании карточки в видимую область (>=50%);
+ * - принудительный video.muted = true и video.play() — гарантия автозапуска в Safari на iOS;
  * - автопауза при пролистывании;
  * - кнопка звука в углу без остановки воспроизведения.
  */
@@ -20,22 +21,31 @@ export function VideoPlayer({ src, autoplay = true }: { src: string; autoplay?: 
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
+
+    // Safari на iOS запускает видео только без звука: принудительно выставляем muted и зовём play().
     el.muted = true;
+    if (autoplay) {
+      const initial = el.play();
+      if (initial) initial.catch(() => {});
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
+            // Карточка видна хотя бы на 50% — принудительно запускаем без звука.
+            el.muted = true;
             if (autoplay) {
               const attempt = el.play();
               if (attempt) attempt.catch(() => {});
             }
           } else if (!el.paused) {
+            // Карточка ушла из кадра — ставим на паузу.
             el.pause();
           }
         }
       },
-      { threshold: 0.6 },
+      { threshold: 0.5 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -69,10 +79,12 @@ export function VideoPlayer({ src, autoplay = true }: { src: string; autoplay?: 
       <video
         ref={videoRef}
         src={src}
-        playsInline
+        autoPlay
         muted
         loop
-        preload="metadata"
+        playsInline
+        preload="auto"
+        {...{ "webkit-playsinline": "true" }}
         className="max-h-[520px] w-full object-contain"
         onClick={togglePlay}
         onPlay={() => setPlaying(true)}
