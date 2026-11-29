@@ -89,32 +89,34 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
             isChatDetail ? "pb-0" : "pb-[calc(4.5rem+env(safe-area-inset-bottom))]"
           }`}
         >
-          <div className="sticky top-0 z-20 border-b border-line bg-background/80 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-            {/* Мобильная шапка: аватар слева, логотип по центру */}
-            <div className="relative flex items-center px-3 py-2 md:hidden">
-              {loading ? (
-                <span className="h-8 w-8" />
-              ) : user && profile ? (
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  aria-label={t("nav.profile")}
-                  className="rounded-full transition hover:opacity-90"
-                >
-                  <Avatar url={profile.avatar_url} name={profile.display_name} size={32} />
-                </button>
-              ) : (
-                <Link href="/login" aria-label={t("common.login")} className="rounded-full transition hover:opacity-90">
-                  <Avatar url={null} name="?" size={32} />
+          {isChatDetail ? null : (
+            <div className="sticky top-0 z-20 border-b border-line bg-background/80 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+              {/* Мобильная шапка: аватар слева, логотип по центру */}
+              <div className="relative flex items-center px-3 py-2 md:hidden">
+                {loading ? (
+                  <span className="h-8 w-8" />
+                ) : user && profile ? (
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    aria-label={t("nav.profile")}
+                    className="rounded-full transition hover:opacity-90"
+                  >
+                    <Avatar url={profile.avatar_url} name={profile.display_name} size={32} />
+                  </button>
+                ) : (
+                  <Link href="/login" aria-label={t("common.login")} className="rounded-full transition hover:opacity-90">
+                    <Avatar url={null} name="?" size={32} />
+                  </Link>
+                )}
+                <Link href="/" aria-label="Flaro" className="absolute left-1/2 -translate-x-1/2">
+                  <Logo withWord={false} size={28} />
                 </Link>
-              )}
-              <Link href="/" aria-label="Flaro" className="absolute left-1/2 -translate-x-1/2">
-                <Logo withWord={false} size={28} />
-              </Link>
+              </div>
+              {/* Заголовок страницы на десктопе */}
+              <h1 className="hidden px-4 py-3 text-xl font-bold md:block">{t(title)}</h1>
             </div>
-            {/* Заголовок страницы на десктопе */}
-            <h1 className="hidden px-4 py-3 text-xl font-bold md:block">{t(title)}</h1>
-          </div>
+          )}
           {children}
         </main>
 
@@ -123,27 +125,29 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
         </aside>
       </div>
 
-      {/* Нижняя панель: ровно 5 главных иконок с равными отступами */}
-      <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-background/90 backdrop-blur-md md:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      >
-        <MobileLink href="/" label={t("nav.home")} active={pathname === "/"}>
-          <HomeIcon />
-        </MobileLink>
-        <MobileLink href="/search" label={t("nav.search")} active={pathname.startsWith("/search")}>
-          <SearchIcon />
-        </MobileLink>
-        <MobileLink href="/battle" label={t("nav.battle")} active={pathname.startsWith("/battle")}>
-          <GridIcon />
-        </MobileLink>
-        <MobileLink href="/notifications" label={t("nav.notifications")} active={pathname.startsWith("/notifications")}>
-          <BellIcon />
-        </MobileLink>
-        <MobileLink href="/messages" label={t("nav.messages")} active={pathname.startsWith("/messages")}>
-          <MessageIcon />
-        </MobileLink>
-      </nav>
+      {/* Нижняя панель: ровно 5 главных иконок; скрыта внутри открытого диалога, чтобы не выпрыгивать над клавиатурой */}
+      {isChatDetail ? null : (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-background/90 backdrop-blur-md md:hidden"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <MobileLink href="/" label={t("nav.home")} active={pathname === "/"}>
+            <HomeIcon />
+          </MobileLink>
+          <MobileLink href="/search" label={t("nav.search")} active={pathname.startsWith("/search")}>
+            <SearchIcon />
+          </MobileLink>
+          <MobileLink href="/battle" label={t("nav.battle")} active={pathname.startsWith("/battle")}>
+            <GridIcon />
+          </MobileLink>
+          <MobileLink href="/notifications" label={t("nav.notifications")} active={pathname.startsWith("/notifications")}>
+            <BellIcon />
+          </MobileLink>
+          <MobileLink href="/messages" label={t("nav.messages")} active={pathname.startsWith("/messages")}>
+            <MessageIcon />
+          </MobileLink>
+        </nav>
+      )}
 
       {/* Плавающая кнопка публикации (скрыта в разделе сообщений, чтобы не перекрывать поле ввода) */}
       {pathname.startsWith("/messages") ? null : (

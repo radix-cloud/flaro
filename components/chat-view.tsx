@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -18,6 +18,34 @@ import {
 } from "@/lib/messages";
 import type { Author, Message } from "@/lib/types";
 
+// Подписка на window.visualViewport: на iOS Safari/PWA при открытии клавиатуры
+// видимая область уменьшается — держим контейнер чата точно по ней.
+function subscribeViewport(onChange: () => void) {
+  const viewport = window.visualViewport;
+  if (!viewport) return () => {};
+  viewport.addEventListener("resize", onChange);
+  viewport.addEventListener("scroll", onChange);
+  return () => {
+    viewport.removeEventListener("resize", onChange);
+    viewport.removeEventListener("scroll", onChange);
+  };
+}
+
+/** Высота видимой области (над клавиатурой). */
+function getViewportHeight() {
+  return window.visualViewport?.height ?? 0;
+}
+
+/** Смещение видимой области относительно layout viewport. */
+function getViewportTop() {
+  return window.visualViewport?.offsetTop ?? 0;
+}
+
+/** Значение для серверного рендера/гидратации. */
+function getViewportFallback() {
+  return 0;
+}
+
 export function ChatView() {
   const params = useParams<{ username: string }>();
   const username = decodeURIComponent(params.username ?? "");
@@ -29,7 +57,9 @@ export function ChatView() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const viewportHeight = useSyncExternalStore(subscribeViewport, getViewportHeight, getViewportFallback);
+  const viewportTop = useSyncExternalStore(subscribeViewport, getViewportTop, getViewportFallback);
 
   // Загружаем профиль собеседника по имени пользователя.
   useEffect(() => {
@@ -80,8 +110,11 @@ export function ChatView() {
     };
   }, [configured, user, other, t]);
 
+  // Плавный автоскролл вниз при открытии чата и при новом сообщении.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   if (!configured) {
@@ -124,11 +157,18 @@ export function ChatView() {
 
   return (
     <AppShell title="messages.title">
-      {/* Высота = экран минус закреплённая шапка страницы AppShell */}
-      <div className="flex h-[calc(100dvh-60px)] flex-col">
-        {/* Шапка диалога — закреплена сверху */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-          <Link href="/messages" aria-label={t("chat.back")} className="-ml-1 rounded-full p-1 text-muted transition hover:bg-hover">
+      {/* Фиксированный контейнер диалога: на мобильных перекрывает весь экран и подстраивается под клавиатуру */}
+      <div
+        className="fixed inset-0 z-40 flex flex-col bg-black md:static md:h-[100dvh]"
+        style={viewportHeight > 0 ? { height: `${viewportHeight}px`, top: `${viewportTop}px` } : undefined}
+      >
+        {/* Шапка диалога — жёстко закреплена сверху */}
+        <div className="flex shrink-0 items-center gap-3 border-b border-zinc-800 bg-black px-4 py-3">
+          <Link
+            href="/messages"
+            aria-label={t("chat.back")}
+            className="-ml-1 rounded-full p-1 text-white transition hover:bg-zinc-900"
+          >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M15 5l-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -138,25 +178,25 @@ export function ChatView() {
               <Avatar url={other.avatar_url} name={other.display_name} size={40} />
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5">
-                  <span className="truncate font-bold">{other.display_name}</span>
+                  <span className="truncate font-bold text-white">{other.display_name}</span>
                   {other.is_verified ? <VerifiedBadge text={other.badge_text} /> : null}
                 </span>
-                <span className="block truncate text-sm text-muted">@{other.username}</span>
+                <span className="block truncate text-sm text-zinc-500">@{other.username}</span>
               </span>
             </Link>
           ) : (
-            <span className="text-muted">{t("common.loading")}</span>
+            <span className="text-zinc-500">{t("common.loading")}</span>
           )}
         </div>
 
         {configured && !loading && !user ? (
           <div className="grid flex-1 place-items-center px-6 text-center">
             <div>
-              <p className="text-xl font-bold">{t("chat.guestTitle")}</p>
-              <p className="mt-2 text-muted">{t("chat.guestText")}</p>
+              <p className="text-xl font-bold text-white">{t("chat.guestTitle")}</p>
+              <p className="mt-2 text-zinc-500">{t("chat.guestText")}</p>
               <Link
                 href="/login"
-                className="mt-4 inline-flex h-10 items-center rounded-full bg-contrast px-5 text-[15px] font-bold text-contrast-ink"
+                className="mt-4 inline-flex h-10 items-center rounded-full bg-white px-5 text-[15px] font-bold text-black"
               >
                 {t("common.login")}
               </Link>
@@ -166,38 +206,35 @@ export function ChatView() {
 
         {user ? (
           <>
-            {/* Область сообщений — занимает всё свободное место и прокручивается */}
-            <div className="flex-1 overflow-y-auto">
+            {/* Область сообщений — прокручивается, занимает всё свободное место */}
+            <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-3">
               {messages.length === 0 && other ? (
-                <p className="grid min-h-full place-items-center px-6 text-center text-muted">
+                <p className="grid min-h-full place-items-center text-center text-zinc-500">
                   {t("chat.start", { username: other.username })}
                 </p>
               ) : (
-                <ul className="flex min-h-full flex-col justify-end divide-y divide-line">
-                  {messages.map((message) => {
-                    const mine = message.sender_id === user.id;
-                    return (
-                      <li key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"} px-4 py-2`}>
-                        <div
-                          className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${
-                            mine ? "bg-contrast text-contrast-ink" : "border border-line bg-surface"
-                          }`}
-                        >
-                          <p className="whitespace-pre-wrap break-words text-[15px] leading-5">{message.content}</p>
-                          <p className={`mt-1 text-xs ${mine ? "text-contrast-ink/70" : "text-muted"}`}>
-                            {formatRelative(message.created_at, locale, t)}
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                messages.map((message) => {
+                  const mine = message.sender_id === user.id;
+                  return (
+                    <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                      <div
+                        className={`max-w-[80%] rounded-2xl px-3.5 py-2 ${
+                          mine ? "bg-white text-black" : "border border-zinc-800 bg-zinc-900 text-white"
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap break-words text-[15px] leading-5">{message.content}</p>
+                        <p className={`mt-1 text-xs ${mine ? "text-black/60" : "text-zinc-500"}`}>
+                          {formatRelative(message.created_at, locale, t)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
               )}
-              <div ref={endRef} className="h-0" />
             </div>
 
-            {/* Поле ввода — строго прижато к низу над нижней панелью */}
-            <div className="shrink-0 border-t border-line bg-background px-3 py-2 pb-16 md:pb-3">
+            {/* Поле ввода — строго прижато к низу контейнера, без отступа под скрытую панель */}
+            <div className="shrink-0 border-t border-zinc-800 bg-black px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
               {error ? <p className="mb-2 text-sm text-danger">{error}</p> : null}
               <form
                 className="flex items-center gap-2"
@@ -206,18 +243,21 @@ export function ChatView() {
                   void submit();
                 }}
               >
-                <input
-                  value={draft}
-                  maxLength={2000}
-                  placeholder={t("chat.placeholder")}
-                  onChange={(event) => setDraft(event.target.value)}
-                  className="h-11 min-w-0 flex-1 rounded-full border border-line bg-transparent px-4 text-foreground outline-none focus:border-accent"
-                />
+                {/* Обёртка с рамкой и flex-центрированием: текст и placeholder ровно по центру по вертикали */}
+                <div className="flex h-11 min-w-0 flex-1 items-center rounded-full border border-zinc-800 px-4">
+                  <input
+                    value={draft}
+                    maxLength={2000}
+                    placeholder={t("chat.placeholder")}
+                    onChange={(event) => setDraft(event.target.value)}
+                    className="h-5 w-full min-w-0 bg-transparent text-[15px] leading-5 text-white outline-none placeholder:text-zinc-500"
+                  />
+                </div>
                 <button
                   type="submit"
                   disabled={sending || draft.trim().length === 0}
                   aria-label={t("chat.send")}
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-white transition hover:brightness-110 disabled:opacity-40"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-black transition hover:bg-zinc-200 disabled:opacity-40"
                 >
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M4 12 20 4l-6 16-3.5-6.5L4 12Z" strokeLinejoin="round" />
