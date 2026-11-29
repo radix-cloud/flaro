@@ -272,7 +272,23 @@ export function PostCard({ post, expanded = false }: { post: Post; expanded?: bo
             </Link>
           ) : null}
           {post.media_url && post.media_type === "video" ? (
-            <VideoPlayer src={post.media_url} autoplay={prefs.autoplayVideo} />
+            <VideoPlayer
+              src={post.media_url}
+              autoplay={prefs.autoplayVideo}
+              author={post.author}
+              content={post.content}
+              likeCount={likeCount}
+              commentCount={commentCount}
+              repostCount={repostCount}
+              liked={liked}
+              reposted={reposted}
+              bookmarked={bookmarked}
+              onToggleLike={() => void toggleLike()}
+              onToggleRepost={() => void toggleRepost()}
+              onToggleBookmark={() => void toggleBookmark()}
+              onShare={() => void share()}
+              onReply={() => setOpen(true)}
+            />
           ) : null}
           {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
           <div className="mt-2 flex max-w-md items-center gap-1 text-muted">

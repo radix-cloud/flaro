@@ -292,6 +292,10 @@ const en = {
   "video.play": "Play video",
   "video.mute": "Unmute",
   "video.unmute": "Mute",
+  "video.like": "Like",
+  "video.speed": "Playback speed",
+  "video.timeline": "Video timeline",
+  "video.menu": "More",
 
   // Время
   "time.now": "now",
@@ -555,6 +559,10 @@ const ru: Record<TranslationKey, string> = {
   "video.play": "Воспроизвести видео",
   "video.mute": "Включить звук",
   "video.unmute": "Выключить звук",
+  "video.like": "Нравится",
+  "video.speed": "Скорость воспроизведения",
+  "video.timeline": "Полоса перемотки видео",
+  "video.menu": "Ещё",
 
   "time.now": "сейчас",
   "time.minutes": "{n} мин",
@@ -813,6 +821,10 @@ const fr: Record<TranslationKey, string> = {
   "video.play": "Lire la vidéo",
   "video.mute": "Activer le son",
   "video.unmute": "Couper le son",
+  "video.like": "J'aime",
+  "video.speed": "Vitesse de lecture",
+  "video.timeline": "Progression de la vidéo",
+  "video.menu": "Plus",
 
   "time.now": "à l'instant",
   "time.minutes": "{n} min",
@@ -1071,6 +1083,10 @@ const de: Record<TranslationKey, string> = {
   "video.play": "Video abspielen",
   "video.mute": "Ton einschalten",
   "video.unmute": "Ton ausschalten",
+  "video.like": "Gefällt mir",
+  "video.speed": "Wiedergabegeschwindigkeit",
+  "video.timeline": "Videofortschritt",
+  "video.menu": "Mehr",
 
   "time.now": "jetzt",
   "time.minutes": "{n} Min.",
@@ -1329,6 +1345,10 @@ const ro: Record<TranslationKey, string> = {
   "video.play": "Redă videoclipul",
   "video.mute": "Activează sunetul",
   "video.unmute": "Oprește sunetul",
+  "video.like": "Îmi place",
+  "video.speed": "Viteza de redare",
+  "video.timeline": "Progresul videoclipului",
+  "video.menu": "Mai multe",
 
   "time.now": "acum",
   "time.minutes": "{n} min",
