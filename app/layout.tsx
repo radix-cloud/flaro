@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
 import { PreferencesProvider } from "@/components/preferences-provider";
 import { I18nProvider } from "@/components/i18n-provider";
+import { CallProvider } from "@/components/call-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
@@ -65,8 +66,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <PreferencesProvider>
             <I18nProvider>
-              <PwaRegister />
-              {children}
+              <CallProvider>
+                <PwaRegister />
+                {children}
+              </CallProvider>
             </I18nProvider>
           </PreferencesProvider>
         </AuthProvider>

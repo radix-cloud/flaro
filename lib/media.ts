@@ -3,7 +3,7 @@ import type { TranslateFn } from "@/lib/i18n";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
-const MAX_BYTES = 50 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
 
 /**
  * Проверяет файл перед загрузкой.
@@ -16,7 +16,7 @@ export function inspectMedia(file: File, t?: TranslateFn) {
     return t ? t("media.invalidType") : "You can upload JPG, PNG, WEBP, GIF, MP4, WEBM or MOV";
   }
   if (file.size > MAX_BYTES) {
-    return t ? t("media.tooLarge") : "The file is larger than 50 MB";
+    return t ? t("media.tooLarge") : "The file is larger than 25 MB";
   }
   return null;
 }

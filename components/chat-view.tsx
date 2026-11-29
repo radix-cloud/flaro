@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Avatar, VerifiedBadge } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
+import { useCall } from "@/components/call-provider";
 import { useI18n } from "@/components/i18n-provider";
 import { formatRelative } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
@@ -50,6 +51,7 @@ export function ChatView() {
   const params = useParams<{ username: string }>();
   const username = decodeURIComponent(params.username ?? "");
   const { configured, loading, user } = useAuth();
+  const { startCall } = useCall();
   const { t, locale } = useI18n();
   const [other, setOther] = useState<Author | null>(null);
   const [otherState, setOtherState] = useState<"loading" | "ready" | "missing" | "error">("loading");
@@ -187,6 +189,30 @@ export function ChatView() {
           ) : (
             <span className="text-zinc-500">{t("common.loading")}</span>
           )}
+          {other && user ? (
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => startCall(other, "audio")}
+                aria-label={t("chat.callAudio")}
+                className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:bg-zinc-900"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
+                  <path d="M6.6 3.5c.5-.1 1 .2 1.2.7l1.3 3.1c.2.5 0 1-.4 1.3l-1.4 1a12.3 12.3 0 0 0 4.9 4.9l1-1.4c.3-.4.8-.6 1.3-.4l3.1 1.3c.5.2.8.7.7 1.2l-.4 2A2 2 0 0 1 16 19.7 15.5 15.5 0 0 1 4.3 8a2 2 0 0 1 1.9-2.4l2-.4Z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => startCall(other, "video")}
+                aria-label={t("chat.callVideo")}
+                className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:bg-zinc-900"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
+                  <path d="M4 6.5A2 2 0 0 1 6 4.5h7a2 2 0 0 1 2 2v3l3.2-2a1 1 0 0 1 1.8.9v7.2a1 1 0 0 1-1.8.9l-3.2-2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11Z" />
+                </svg>
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {configured && !loading && !user ? (

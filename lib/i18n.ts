@@ -165,6 +165,28 @@ const en = {
   "chat.start": "Start a conversation with @{username}.",
   "chat.placeholder": "Write a message…",
   "chat.send": "Send",
+  "chat.callAudio": "Audio call",
+  "chat.callVideo": "Video call",
+
+  // Звонки
+  "call.mute": "Mute microphone",
+  "call.unmute": "Unmute microphone",
+  "call.cameraOff": "Turn off camera",
+  "call.cameraOn": "Turn on camera",
+  "call.switchCamera": "Switch camera",
+  "call.end": "End call",
+  "call.decline": "Decline",
+  "call.accept": "Accept",
+  "call.incomingVideo": "Incoming video call",
+  "call.incomingAudio": "Incoming audio call",
+  "call.connecting": "Connecting…",
+  "call.calling": "Calling…",
+  "call.inProgress": "You are already in a call",
+  "call.permission": "Allow access to the microphone and camera",
+  "call.failed": "Could not start the call",
+  "call.declined": "Call declined",
+  "call.busy": "The user is busy",
+  "call.ended": "Call ended",
 
   // Профиль
   "profile.title": "Profile",
@@ -263,6 +285,7 @@ const en = {
   "settings.whatsNew.6": "Follows and followers: a “Follow” button in profiles and “Following” and “Followers” counters.",
   "settings.whatsNew.7": "Tabs in the home feed: “For you” and “Following”.",
   "settings.whatsNew.8": "Reposts, bookmarks, notifications and an updated verification badge.",
+  "settings.whatsNew.9": "Voice and video calls in direct messages: WebRTC calls with buttons in the chat header.",
 
   // Пиксель-Батл
   "battle.title": "Pixel Battle",
@@ -313,7 +336,7 @@ const en = {
 
   // Медиа
   "media.invalidType": "You can upload JPG, PNG, WEBP, GIF, MP4, WEBM or MOV",
-  "media.tooLarge": "The file is larger than 50 MB",
+  "media.tooLarge": "The file is larger than 25 MB",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -438,6 +461,28 @@ const ru: Record<TranslationKey, string> = {
   "chat.start": "Начните переписку с @{username}.",
   "chat.placeholder": "Написать сообщение…",
   "chat.send": "Отправить",
+  "chat.callAudio": "Аудиозвонок",
+  "chat.callVideo": "Видеозвонок",
+
+  // Звонки
+  "call.mute": "Выключить микрофон",
+  "call.unmute": "Включить микрофон",
+  "call.cameraOff": "Выключить камеру",
+  "call.cameraOn": "Включить камеру",
+  "call.switchCamera": "Переключить камеру",
+  "call.end": "Завершить звонок",
+  "call.decline": "Отклонить",
+  "call.accept": "Принять",
+  "call.incomingVideo": "Входящий видеозвонок",
+  "call.incomingAudio": "Входящий аудиозвонок",
+  "call.connecting": "Соединение…",
+  "call.calling": "Вызов…",
+  "call.inProgress": "Вы уже в звонке",
+  "call.permission": "Разрешите доступ к микрофону и камере",
+  "call.failed": "Не удалось начать звонок",
+  "call.declined": "Звонок отклонён",
+  "call.busy": "Пользователь занят",
+  "call.ended": "Звонок завершён",
 
   "profile.title": "Профиль",
   "profile.notConfigured": "Профиль откроется после подключения Supabase.",
@@ -532,6 +577,7 @@ const ru: Record<TranslationKey, string> = {
   "settings.whatsNew.6": "Подписки и подписчики: кнопка «Подписаться» в профилях и счётчики «Читаемые» и «Подписчики».",
   "settings.whatsNew.7": "Вкладки в главной ленте: «Для вас» и «Подписки».",
   "settings.whatsNew.8": "Репосты, закладки, уведомления и обновлённый значок верификации.",
+  "settings.whatsNew.9": "Голосовые и видеозвонки в личных чатах: звонки на WebRTC с кнопками в шапке чата.",
 
   "battle.title": "Пиксель-Батл",
   "battle.loading": "Загрузка холста…",
@@ -577,7 +623,7 @@ const ru: Record<TranslationKey, string> = {
   "error.tooLarge": "Файл слишком большой",
 
   "media.invalidType": "Можно загрузить JPG, PNG, WEBP, GIF, MP4, WEBM или MOV",
-  "media.tooLarge": "Файл больше 50 МБ",
+  "media.tooLarge": "Файл больше 25 МБ",
 };
 
 const fr: Record<TranslationKey, string> = {
@@ -700,6 +746,28 @@ const fr: Record<TranslationKey, string> = {
   "chat.start": "Commencez une conversation avec @{username}.",
   "chat.placeholder": "Écrire un message…",
   "chat.send": "Envoyer",
+  "chat.callAudio": "Appel audio",
+  "chat.callVideo": "Appel vidéo",
+
+  // Звонки
+  "call.mute": "Couper le microphone",
+  "call.unmute": "Activer le microphone",
+  "call.cameraOff": "Désactiver la caméra",
+  "call.cameraOn": "Activer la caméra",
+  "call.switchCamera": "Changer de caméra",
+  "call.end": "Terminer l'appel",
+  "call.decline": "Refuser",
+  "call.accept": "Accepter",
+  "call.incomingVideo": "Appel vidéo entrant",
+  "call.incomingAudio": "Appel audio entrant",
+  "call.connecting": "Connexion…",
+  "call.calling": "Appel en cours…",
+  "call.inProgress": "Vous êtes déjà en appel",
+  "call.permission": "Autorisez l'accès au microphone et à la caméra",
+  "call.failed": "Impossible de démarrer l'appel",
+  "call.declined": "Appel refusé",
+  "call.busy": "L'utilisateur est occupé",
+  "call.ended": "Appel terminé",
 
   "profile.title": "Profil",
   "profile.notConfigured": "Le profil s'ouvrira une fois Supabase connecté.",
@@ -794,6 +862,7 @@ const fr: Record<TranslationKey, string> = {
   "settings.whatsNew.6": "Abonnements et abonnés : bouton « Suivre » dans les profils et compteurs « Abonnements » et « Abonnés ».",
   "settings.whatsNew.7": "Onglets dans le fil d'accueil : « Pour vous » et « Abonnements ».",
   "settings.whatsNew.8": "Reposts, signets, notifications et badge de vérification mis à jour.",
+  "settings.whatsNew.9": "Appels vocaux et vidéo dans les messages privés : appels WebRTC avec des boutons dans l'en-tête de la conversation.",
 
   "battle.title": "Pixel Battle",
   "battle.loading": "Chargement du canevas…",
@@ -839,7 +908,7 @@ const fr: Record<TranslationKey, string> = {
   "error.tooLarge": "Le fichier est trop volumineux",
 
   "media.invalidType": "Vous pouvez envoyer JPG, PNG, WEBP, GIF, MP4, WEBM ou MOV",
-  "media.tooLarge": "Le fichier dépasse 50 Mo",
+  "media.tooLarge": "Le fichier dépasse 25 Mo",
 };
 
 const de: Record<TranslationKey, string> = {
@@ -962,6 +1031,28 @@ const de: Record<TranslationKey, string> = {
   "chat.start": "Starte eine Unterhaltung mit @{username}.",
   "chat.placeholder": "Nachricht schreiben…",
   "chat.send": "Senden",
+  "chat.callAudio": "Audioanruf",
+  "chat.callVideo": "Videoanruf",
+
+  // Звонки
+  "call.mute": "Mikrofon stummschalten",
+  "call.unmute": "Mikrofon aktivieren",
+  "call.cameraOff": "Kamera ausschalten",
+  "call.cameraOn": "Kamera einschalten",
+  "call.switchCamera": "Kamera wechseln",
+  "call.end": "Anruf beenden",
+  "call.decline": "Ablehnen",
+  "call.accept": "Annehmen",
+  "call.incomingVideo": "Eingehender Videoanruf",
+  "call.incomingAudio": "Eingehender Audioanruf",
+  "call.connecting": "Verbindung…",
+  "call.calling": "Rufe an…",
+  "call.inProgress": "Sie sind bereits in einem Anruf",
+  "call.permission": "Erlauben Sie den Zugriff auf Mikrofon und Kamera",
+  "call.failed": "Anruf konnte nicht gestartet werden",
+  "call.declined": "Anruf abgelehnt",
+  "call.busy": "Der Benutzer ist besetzt",
+  "call.ended": "Anruf beendet",
 
   "profile.title": "Profil",
   "profile.notConfigured": "Das Profil öffnet sich, sobald Supabase verbunden ist.",
@@ -1056,6 +1147,7 @@ const de: Record<TranslationKey, string> = {
   "settings.whatsNew.6": "Gefolgt und Follower: Schaltfläche „Folgen“ in Profilen sowie Zähler „Gefolgt“ und „Follower“.",
   "settings.whatsNew.7": "Tabs im Start-Feed: „Für dich“ und „Gefolgt“.",
   "settings.whatsNew.8": "Reposts, Lesezeichen, Benachrichtigungen und ein aktualisiertes Verifizierungs-Abzeichen.",
+  "settings.whatsNew.9": "Sprach- und Videoanrufe in Direktnachrichten: WebRTC-Anrufe mit Schaltflächen in der Chat-Kopfzeile.",
 
   "battle.title": "Pixel Battle",
   "battle.loading": "Leinwand wird geladen…",
@@ -1101,7 +1193,7 @@ const de: Record<TranslationKey, string> = {
   "error.tooLarge": "Die Datei ist zu groß",
 
   "media.invalidType": "Du kannst JPG, PNG, WEBP, GIF, MP4, WEBM oder MOV hochladen",
-  "media.tooLarge": "Die Datei ist größer als 50 MB",
+  "media.tooLarge": "Die Datei ist größer als 25 MB",
 };
 
 const ro: Record<TranslationKey, string> = {
@@ -1224,6 +1316,28 @@ const ro: Record<TranslationKey, string> = {
   "chat.start": "Începe o conversație cu @{username}.",
   "chat.placeholder": "Scrie un mesaj…",
   "chat.send": "Trimite",
+  "chat.callAudio": "Apel audio",
+  "chat.callVideo": "Apel video",
+
+  // Звонки
+  "call.mute": "Oprește microfonul",
+  "call.unmute": "Activează microfonul",
+  "call.cameraOff": "Oprește camera",
+  "call.cameraOn": "Pornește camera",
+  "call.switchCamera": "Schimbă camera",
+  "call.end": "Încheie apelul",
+  "call.decline": "Respinge",
+  "call.accept": "Acceptă",
+  "call.incomingVideo": "Apel video primit",
+  "call.incomingAudio": "Apel audio primit",
+  "call.connecting": "Se conectează…",
+  "call.calling": "Se apelează…",
+  "call.inProgress": "Sunteți deja într-un apel",
+  "call.permission": "Permiteți accesul la microfon și cameră",
+  "call.failed": "Nu s-a putut începe apelul",
+  "call.declined": "Apel respins",
+  "call.busy": "Utilizatorul este ocupat",
+  "call.ended": "Apel încheiat",
 
   "profile.title": "Profil",
   "profile.notConfigured": "Profilul se va deschide după conectarea Supabase.",
@@ -1318,6 +1432,7 @@ const ro: Record<TranslationKey, string> = {
   "settings.whatsNew.6": "Abonări și abonați: butonul „Abonează-te” în profiluri și contoarele „Abonări” și „Abonați”.",
   "settings.whatsNew.7": "File în feed-ul principal: „Pentru tine” și „Abonări”.",
   "settings.whatsNew.8": "Repostări, marcaje, notificări și insignă de verificare actualizată.",
+  "settings.whatsNew.9": "Apeluri vocale și video în mesajele directe: apeluri WebRTC cu butoane în antetul conversației.",
 
   "battle.title": "Pixel Battle",
   "battle.loading": "Se încarcă canvasul…",
@@ -1363,7 +1478,7 @@ const ro: Record<TranslationKey, string> = {
   "error.tooLarge": "Fișierul este prea mare",
 
   "media.invalidType": "Poți încărca JPG, PNG, WEBP, GIF, MP4, WEBM sau MOV",
-  "media.tooLarge": "Fișierul depășește 50 MB",
+  "media.tooLarge": "Fișierul depășește 25 MB",
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

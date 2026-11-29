@@ -12,7 +12,7 @@ import { LANGUAGES, type TranslationKey } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";
 import { errorText, getSupabase } from "@/lib/supabase";
 
-const APP_VERSION = "0.1.4";
+const APP_VERSION = "0.1.5";
 const PHONE_PATTERN = /^[0-9+\-\s()]{7,20}$/;
 
 /** Список нововведений блока «Что нового» — ключи словаря. */
@@ -25,6 +25,7 @@ const WHATS_NEW_KEYS: TranslationKey[] = [
   "settings.whatsNew.6",
   "settings.whatsNew.7",
   "settings.whatsNew.8",
+  "settings.whatsNew.9",
 ];
 
 export function SettingsView() {
