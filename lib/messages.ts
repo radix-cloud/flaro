@@ -4,6 +4,19 @@ import type { Author, Conversation, Message } from "@/lib/types";
 const AUTHOR_FIELDS = "id, username, display_name, avatar_url, is_verified, badge_text";
 const MESSAGE_FIELDS = "id, sender_id, receiver_id, content, is_read, created_at";
 
+/** Невидимый маркер (U+2063), помечающий системное сообщение о звонке. */
+const CALL_MARKER = "\u2063";
+
+/** Является ли сообщение системным сообщением о звонке. */
+export function isCallMessage(content: string): boolean {
+  return content.startsWith(CALL_MARKER);
+}
+
+/** Текст системного сообщения о звонке без служебного маркера. */
+export function callMessageText(content: string): string {
+  return isCallMessage(content) ? content.slice(CALL_MARKER.length) : content;
+}
+
 export async function fetchProfileByUsername(username: string): Promise<Author | null> {
   const supabase = getSupabase();
   if (!supabase) return null;
@@ -44,6 +57,11 @@ export async function sendMessage(senderId: string, receiverId: string, content:
   return data as Message;
 }
 
+/** Записывает системное сообщение о звонке (в чате отображается по центру). */
+export async function sendCallMessage(senderId: string, receiverId: string, text: string): Promise<Message> {
+  return sendMessage(senderId, receiverId, CALL_MARKER + text);
+}
+
 /** Помечает прочитанными входящие сообщения от собеседника. */
 export async function markMessagesRead(userId: string, otherId: string) {
   const supabase = getSupabase();
@@ -77,7 +95,7 @@ export async function fetchConversations(userId: string): Promise<Conversation[]
     if (!existing) {
       byPartner.set(partnerId, {
         user: { id: partnerId, username: "", display_name: "", avatar_url: null, is_verified: false, badge_text: null },
-        lastMessage: row.content,
+        lastMessage: callMessageText(row.content),
         lastAt: row.created_at,
         unread: incoming && !row.is_read ? 1 : 0,
       });

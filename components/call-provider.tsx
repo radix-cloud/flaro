@@ -20,6 +20,8 @@ import {
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { TranslationKey } from "@/lib/i18n";
 import { getSupabase } from "@/lib/supabase";
+import { sendCallMessage } from "@/lib/messages";
+import { startIncomingTone, startOutgoingTone, stopCallTones, unlockAudio } from "@/lib/call-tones";
 import type { Author } from "@/lib/types";
 import { useAuth } from "@/components/auth-provider";
 import { useI18n } from "@/components/i18n-provider";
@@ -40,6 +42,8 @@ type Session = {
   remoteStream: MediaStream;
   remoteSet: boolean;
   pendingIce: RTCIceCandidateInit[];
+  /** Момент, когда звонок перешёл в статус «активен» (для расчёта длительности). */
+  activeStartedAt: number | null;
 };
 
 type IncomingOffer = {
@@ -85,6 +89,38 @@ function permissionErrorKey(error: unknown): TranslationKey {
 }
 
 /**
+ * Запрашивает медиапоток, безопасно деградируя при проблемах с оборудованием.
+ * Если микрофон/камера недоступны (нет устройства, занято, нет прав), звонок
+ * всё равно стартует, а конкретная причина выводится в консоль. В крайнем случае
+ * возвращается пустой поток — тогда сессия работает в режиме «только приём».
+ */
+async function acquireMedia(kind: CallKind): Promise<{ stream: MediaStream; degraded: boolean }> {
+  const attempts: MediaStreamConstraints[] =
+    kind === "video"
+      ? [
+          { audio: true, video: { facingMode: "user" } },
+          { audio: true, video: false },
+          { audio: false, video: false },
+        ]
+      : [
+          { audio: true, video: false },
+          { audio: false, video: false },
+        ];
+  let lastError: unknown = null;
+  for (let index = 0; index < attempts.length; index += 1) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(attempts[index]);
+      return { stream, degraded: index > 0 };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  // Не позволяем звонку упасть: логируем конкретную причину и продолжаем без медиа.
+  console.warn("[Flaro] Не удалось получить доступ к микрофону/камере:", lastError);
+  return { stream: new MediaStream(), degraded: true };
+}
+
+/**
  * Supabase Realtime передаёт обработчику полный конверт { type, event, payload }.
  * Достаём полезную нагрузку, оставаясь устойчивыми к обоим вариантам доставки.
  */
@@ -98,7 +134,7 @@ function unwrapPayload<T extends object>(raw: unknown): T | null {
 function formatDuration(total: number): string {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 }
 
 export function CallProvider({ children }: { children: React.ReactNode }) {
@@ -112,6 +148,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
+  const [speakerOn, setSpeakerOn] = useState(false);
   const [canSwitchCamera, setCanSwitchCamera] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [noticeKey, setNoticeKey] = useState<TranslationKey | null>(null);
@@ -125,6 +162,12 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const earlyIceRef = useRef<RTCIceCandidateInit[]>([]);
   const peerChannelsRef = useRef<Map<string, PeerChannel>>(new Map());
   const noticeTimerRef = useRef<number | null>(null);
+  const tRef = useRef(t);
+
+  // Актуальная функция перевода для обработчиков Realtime (без пересоздания каналов).
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const changeStatus = useCallback((next: CallStatus) => {
     statusRef.current = next;
@@ -135,6 +178,27 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     setNoticeKey(key);
     if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = window.setTimeout(() => setNoticeKey(null), 3200);
+  }, []);
+
+  /** Записывает системное сообщение о звонке в переписку (только на стороне звонящего). */
+  const emitCallMessage = useCallback((session: Session, outcome: "ended" | "missed" | "declined") => {
+    const me = userIdRef.current;
+    // Пишет только инициатор звонка — так сообщение не дублируется у собеседника.
+    if (!me || session.role !== "caller") return;
+    let text: string;
+    if (outcome === "declined") {
+      text = tRef.current("call.system.declined");
+    } else if (outcome === "missed") {
+      text = tRef.current("call.system.missed");
+    } else {
+      const seconds = session.activeStartedAt
+        ? Math.max(0, Math.floor((Date.now() - session.activeStartedAt) / 1000))
+        : 0;
+      text = tRef.current(session.kind === "video" ? "call.system.video" : "call.system.audio", {
+        duration: formatDuration(seconds),
+      });
+    }
+    void sendCallMessage(me, session.peer.id, text).catch(() => {});
   }, []);
 
   // Актуальные данные пользователя для обработчиков Realtime (без пересоздания каналов).
@@ -207,17 +271,16 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     setPeer(null);
     setMicOn(true);
     setCamOn(false);
+    setSpeakerOn(false);
     setCanSwitchCamera(false);
     setElapsed(0);
+    // Останавливаем гудки/рингтон при любом завершении звонка.
+    stopCallTones();
   }, [changeStatus]);
 
   const createSession = useCallback(
     async (target: Author, callKind: CallKind, role: Role, callId: string): Promise<Session> => {
-      const localStream = await navigator.mediaDevices.getUserMedia(
-        callKind === "video"
-          ? { audio: true, video: { facingMode: "user" } }
-          : { audio: true, video: false },
-      );
+      const { stream: localStream, degraded } = await acquireMedia(callKind);
       const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
       const remoteStream = new MediaStream();
       const session: Session = {
@@ -230,8 +293,19 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         remoteStream,
         remoteSet: false,
         pendingIce: [],
+        activeStartedAt: null,
       };
       localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+      // Если своего микрофона/камеры нет — принимаем медиа собеседника (recvonly),
+      // чтобы негоциация оставалась корректной, а звонок не прерывался.
+      if (localStream.getAudioTracks().length === 0) {
+        pc.addTransceiver("audio", { direction: "recvonly" });
+      }
+      if (callKind === "video" && localStream.getVideoTracks().length === 0) {
+        pc.addTransceiver("video", { direction: "recvonly" });
+      }
+      // Камера/микрофон недоступны — сообщаем понятную причину, но вызов продолжается.
+      if (degraded) showNotice("call.noDevice");
       pc.onicecandidate = (event) => {
         if (!event.candidate) return;
         sendToPeer(target.id, "ice", {
@@ -249,6 +323,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           session.remoteStream.addTrack(event.track);
           setRemoteStream(new MediaStream(session.remoteStream.getTracks()));
         }
+        // Если собеседник включил камеру во время аудиозвонка — переключаемся на видео.
+        if (event.track.kind === "video") {
+          session.kind = "video";
+          setKind("video");
+        }
       };
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === "failed") {
@@ -258,7 +337,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       };
       return session;
     },
-    [sendToPeer, teardown],
+    [sendToPeer, showNotice, teardown],
   );
 
   /** Узнаём, доступна ли смена камеры (только если камер больше одной — как на телефоне). */
@@ -271,9 +350,29 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setCanSwitchCamera(false));
   }, []);
 
+  /** Повторная негоциация: сообщаем собеседнику о новом треке (например, включённой камере). */
+  const renegotiate = useCallback(
+    async (session: Session) => {
+      try {
+        const offer = await session.pc.createOffer();
+        await session.pc.setLocalDescription(offer);
+        sendToPeer(session.peer.id, "renegotiate", {
+          callId: session.callId,
+          from: userIdRef.current,
+          sdp: session.pc.localDescription,
+        });
+      } catch {
+        // повторная негоциация недоступна — тихо игнорируем
+      }
+    },
+    [sendToPeer],
+  );
+
   const startCall = useCallback(
     (target: Author, callKind: CallKind) => {
       if (!meRef.current) return;
+      // Клик пользователя — разблокируем аудиоконтекст (требование iOS Safari) для гудков.
+      unlockAudio();
       if (statusRef.current !== "idle") {
         showNotice("call.inProgress");
         return;
@@ -368,6 +467,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     const session = sessionRef.current;
     if (session) {
       sendToPeer(session.peer.id, "end", { callId: session.callId, from: userIdRef.current });
+      // Системное сообщение пишет только звонящий; активный звонок — с длительностью.
+      if (session.role === "caller") {
+        emitCallMessage(session, session.activeStartedAt ? "ended" : "missed");
+      }
     } else {
       const incoming = incomingRef.current;
       if (incoming) {
@@ -375,7 +478,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       }
     }
     teardown();
-  }, [sendToPeer, teardown]);
+  }, [emitCallMessage, sendToPeer, teardown]);
 
   const toggleMic = useCallback(() => {
     const session = sessionRef.current;
@@ -392,6 +495,31 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const toggleCam = useCallback(() => {
     const session = sessionRef.current;
     if (!session) return;
+    const hasVideo = session.localStream.getVideoTracks().length > 0;
+    // Аудиозвонок: включаем камеру на лету, добавляя дорожку без сброса вызова.
+    if (!hasVideo) {
+      void (async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false,
+          });
+          const track = stream.getVideoTracks()[0];
+          if (!track) return;
+          session.localStream.addTrack(track);
+          session.pc.addTrack(track, session.localStream);
+          session.kind = "video";
+          setLocalStream(new MediaStream(session.localStream.getTracks()));
+          setKind("video");
+          setCamOn(true);
+          detectCameras();
+          await renegotiate(session);
+        } catch {
+          // доступ к камере не предоставлен — тихо игнорируем
+        }
+      })();
+      return;
+    }
     setCamOn((prev) => {
       const next = !prev;
       session.localStream.getVideoTracks().forEach((track) => {
@@ -399,6 +527,11 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       });
       return next;
     });
+  }, [detectCameras, renegotiate]);
+
+  /** Переключение режима аудиовыхода: громкая связь (динамик) / динамик телефона. */
+  const toggleSpeaker = useCallback(() => {
+    setSpeakerOn((prev) => !prev);
   }, []);
 
   /** Переключает фронтальную/тыловую камеру на телефоне, подменяя видеодорожку. */
@@ -486,11 +619,45 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  // Повторная негоциация: собеседник добавил трек (включил камеру) — принимаем и отвечаем.
+  const handleRenegotiate = useCallback(
+    (raw: unknown) => {
+      const data = unwrapPayload<{ callId: string; sdp: RTCSessionDescriptionInit }>(raw);
+      const session = sessionRef.current;
+      if (!data?.sdp || !session) return;
+      if (data.callId && data.callId !== session.callId) return;
+      void (async () => {
+        try {
+          await session.pc.setRemoteDescription(data.sdp);
+          const answer = await session.pc.createAnswer();
+          await session.pc.setLocalDescription(answer);
+          sendToPeer(session.peer.id, "renegotiate-answer", {
+            callId: session.callId,
+            from: userIdRef.current,
+            sdp: session.pc.localDescription,
+          });
+        } catch {
+          // игнорируем сбой повторной негоциации
+        }
+      })();
+    },
+    [sendToPeer],
+  );
+
+  const handleRenegotiateAnswer = useCallback((raw: unknown) => {
+    const data = unwrapPayload<{ callId: string; sdp: RTCSessionDescriptionInit }>(raw);
+    const session = sessionRef.current;
+    if (!data?.sdp || !session) return;
+    void session.pc.setRemoteDescription(data.sdp).catch(() => {});
+  }, []);
+
   const handleReject = useCallback(() => {
-    const wasCaller = statusRef.current === "outgoing";
+    const session = sessionRef.current;
+    const wasCaller = session?.role === "caller";
+    if (session && wasCaller) emitCallMessage(session, "declined");
     teardown();
     if (wasCaller) showNotice("call.declined");
-  }, [showNotice, teardown]);
+  }, [emitCallMessage, showNotice, teardown]);
 
   const handleBusy = useCallback(() => {
     teardown();
@@ -499,11 +666,15 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
   const handleEnd = useCallback(() => {
     const previous = statusRef.current;
+    const session = sessionRef.current;
+    if (session?.role === "caller") {
+      emitCallMessage(session, session.activeStartedAt ? "ended" : "missed");
+    }
     teardown();
     if (previous === "active" || previous === "outgoing" || previous === "connecting") {
       showNotice("call.ended");
     }
-  }, [showNotice, teardown]);
+  }, [emitCallMessage, showNotice, teardown]);
 
   // Личный канал входящих сигналов: подписываемся, пока пользователь в сети.
   useEffect(() => {
@@ -517,6 +688,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       .on("broadcast", { event: "offer" }, (message) => handleOffer(message))
       .on("broadcast", { event: "answer" }, (message) => handleAnswer(message))
       .on("broadcast", { event: "ice" }, (message) => handleIce(message))
+      .on("broadcast", { event: "renegotiate" }, (message) => handleRenegotiate(message))
+      .on("broadcast", { event: "renegotiate-answer" }, (message) => handleRenegotiateAnswer(message))
       .on("broadcast", { event: "reject" }, () => handleReject())
       .on("broadcast", { event: "busy" }, () => handleBusy())
       .on("broadcast", { event: "end" }, () => handleEnd())
@@ -524,7 +697,18 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [configured, user, handleOffer, handleAnswer, handleIce, handleReject, handleBusy, handleEnd]);
+  }, [
+    configured,
+    user,
+    handleOffer,
+    handleAnswer,
+    handleIce,
+    handleRenegotiate,
+    handleRenegotiateAnswer,
+    handleReject,
+    handleBusy,
+    handleEnd,
+  ]);
 
   // Сбрасываем звонок при выходе из аккаунта: сессия глушится полностью.
   const userId = user?.id ?? null;
@@ -537,11 +721,33 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (status !== "active") return;
     const startedAt = Date.now();
+    if (sessionRef.current && !sessionRef.current.activeStartedAt) {
+      sessionRef.current.activeStartedAt = startedAt;
+    }
     const timer = window.setInterval(() => {
       setElapsed(Math.floor((Date.now() - startedAt) / 1000));
     }, 1000);
     return () => window.clearInterval(timer);
   }, [status]);
+
+  // Гудки ожидания для звонящего и рингтон для входящего; глушим при ответе/сбросе.
+  useEffect(() => {
+    if (status === "incoming") {
+      startIncomingTone();
+    } else if (status === "outgoing") {
+      startOutgoingTone();
+    } else {
+      stopCallTones();
+    }
+    return () => stopCallTones();
+  }, [status]);
+
+  // Разблокировка аудиоконтекста по первому касанию (обязательно для iOS Safari/PWA).
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
 
   // Полная очистка при уходе со страницы: глушим камеру/микрофон и отписываемся от каналов.
   useEffect(() => {
@@ -585,11 +791,13 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           remoteStream={remoteStream}
           micOn={micOn}
           camOn={camOn}
+          speakerOn={speakerOn}
           canSwitchCamera={canSwitchCamera}
           elapsed={elapsed}
           t={t}
           onToggleMic={toggleMic}
           onToggleCam={toggleCam}
+          onToggleSpeaker={toggleSpeaker}
           onSwitchCamera={switchCamera}
           onHangUp={hangUp}
         />
@@ -617,13 +825,17 @@ function VideoSurface({
   muted = false,
   mirrored = false,
   className,
+  videoRef,
 }: {
   stream: MediaStream | null;
   muted?: boolean;
   mirrored?: boolean;
   className?: string;
+  /** Внешний ref на <video> — нужен для управления аудиовыходом (громкая связь). */
+  videoRef?: React.RefObject<HTMLVideoElement | null>;
 }) {
-  const ref = useRef<HTMLVideoElement>(null);
+  const internalRef = useRef<HTMLVideoElement>(null);
+  const ref = videoRef ?? internalRef;
 
   useEffect(() => {
     const element = ref.current;
@@ -635,7 +847,7 @@ function VideoSurface({
     return () => {
       element.srcObject = null;
     };
-  }, [stream]);
+  }, [stream, ref]);
 
   return (
     <video
@@ -686,11 +898,13 @@ function CallScreen({
   remoteStream,
   micOn,
   camOn,
+  speakerOn,
   canSwitchCamera,
   elapsed,
   t,
   onToggleMic,
   onToggleCam,
+  onToggleSpeaker,
   onSwitchCamera,
   onHangUp,
 }: {
@@ -701,14 +915,30 @@ function CallScreen({
   remoteStream: MediaStream | null;
   micOn: boolean;
   camOn: boolean;
+  speakerOn: boolean;
   canSwitchCamera: boolean;
   elapsed: number;
   t: (key: TranslationKey) => string;
   onToggleMic: () => void;
   onToggleCam: () => void;
+  onToggleSpeaker: () => void;
   onSwitchCamera: () => void;
   onHangUp: () => void;
 }) {
+  const remoteRef = useRef<HTMLVideoElement>(null);
+
+  // Регулировка усиления и маршрутизации звука при переключении режима вывода.
+  useEffect(() => {
+    const element = remoteRef.current;
+    if (!element) return;
+    element.volume = speakerOn ? 1 : 0.8;
+    const sinkable = element as HTMLVideoElement & { setSinkId?: (id: string) => Promise<void> };
+    if (typeof sinkable.setSinkId === "function") {
+      // setSinkId поддерживается не везде — строка "communications" может отсутствовать.
+      void sinkable.setSinkId(speakerOn ? "" : "communications").catch(() => {});
+    }
+  }, [speakerOn, remoteStream]);
+
   const statusText =
     status === "active"
       ? formatDuration(elapsed)
@@ -719,7 +949,11 @@ function CallScreen({
   return (
     <div className="fixed inset-0 z-[100] bg-black text-white">
       {/* Удалённый поток: заполняет экран, а для аудиозвонка просто воспроизводит звук */}
-      <VideoSurface stream={remoteStream} className="absolute inset-0 h-full w-full object-cover" />
+      <VideoSurface
+        stream={remoteStream}
+        videoRef={remoteRef}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-0.5 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] text-center">
         <span className="flex items-center gap-1.5 text-[17px] font-bold">
@@ -758,6 +992,23 @@ function CallScreen({
         <CallControlButton label={micOn ? t("call.mute") : t("call.unmute")} active={!micOn} onClick={onToggleMic}>
           {micOn ? <MicIcon /> : <MicOffIcon />}
         </CallControlButton>
+
+        {kind === "audio" ? (
+          <>
+            {/* Громкая связь: переключение режима аудиовыхода вместо кнопки смены камеры. */}
+            <CallControlButton
+              label={speakerOn ? t("call.earpiece") : t("call.speaker")}
+              active={speakerOn}
+              onClick={onToggleSpeaker}
+            >
+              {speakerOn ? <SpeakerIcon /> : <SpeakerOffIcon />}
+            </CallControlButton>
+            {/* Во время аудиозвонка можно включить видео без сброса вызова. */}
+            <CallControlButton label={t("call.cameraOn")} active={false} onClick={onToggleCam}>
+              <CamIcon />
+            </CallControlButton>
+          </>
+        ) : null}
 
         {kind === "video" ? (
           <>
@@ -879,6 +1130,25 @@ function CamOffIcon() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
       <path d="M3.3 2.3 21.7 20.7a1 1 0 0 1-1.4 1.4l-2.2-2.2H6a2 2 0 0 1-2-2V8.1L2 6.7a1 1 0 0 1 1.3-1.5Zm2.9 2.2h6.8a2 2 0 0 1 2 2v3l3.2-2a1 1 0 0 1 1.8.9v4.4l-4-4V6.5Zm-2 3.6 8 8H6a.5.5 0 0 1-.5-.5V8.1Z" />
+    </svg>
+  );
+}
+
+function SpeakerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
+      <path d="M3 9.5A1.5 1.5 0 0 1 4.5 8h2.7l3.6-3.1A1 1 0 0 1 12.5 5.7v12.6a1 1 0 0 1-1.7.8L7.2 16H4.5A1.5 1.5 0 0 1 3 14.5v-5Z" />
+      <path d="M15.6 8.4a1 1 0 0 1 1.4 0 5 5 0 0 1 0 7.2 1 1 0 1 1-1.4-1.4 3 3 0 0 0 0-4.4 1 1 0 0 1 0-1.4Z" />
+      <path d="M18.5 5.5a1 1 0 0 1 1.4 0 9 9 0 0 1 0 13 1 1 0 0 1-1.4-1.4 7 7 0 0 0 0-10.2 1 1 0 0 1 0-1.4Z" />
+    </svg>
+  );
+}
+
+function SpeakerOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
+      <path d="M3 9.5A1.5 1.5 0 0 1 4.5 8h2.7l3.6-3.1A1 1 0 0 1 12.5 5.7v12.6a1 1 0 0 1-1.7.8L7.2 16H4.5A1.5 1.5 0 0 1 3 14.5v-5Z" />
+      <path d="M15.3 9.3a1 1 0 0 1 1.4 0l1.3 1.3 1.3-1.3a1 1 0 1 1 1.4 1.4L19.4 12l1.3 1.3a1 1 0 0 1-1.4 1.4L18 13.4l-1.3 1.3a1 1 0 0 1-1.4-1.4l1.3-1.3-1.3-1.3a1 1 0 0 1 0-1.4Z" />
     </svg>
   );
 }

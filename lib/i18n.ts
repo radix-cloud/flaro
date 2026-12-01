@@ -184,6 +184,7 @@ const en = {
   "call.inProgress": "You are already in a call",
   "call.permission": "Allow access to the microphone and camera",
   "call.failed": "Could not start the call",
+  "call.noDevice": "Microphone or camera not found — continuing without them",
   "call.declined": "Call declined",
   "call.busy": "The user is busy",
   "call.ended": "Call ended",
@@ -277,15 +278,11 @@ const en = {
   "settings.about.creatorHandle": "@flaro · official app account",
   "settings.logout": "Log out",
   "settings.loggingOut": "Logging out…",
-  "settings.whatsNew.1": "Direct messages: real-time chats with an unread counter and a “Message” button in profiles.",
-  "settings.whatsNew.2": "Video autoplay in the feed: muted, looping, and starts when it appears on screen.",
-  "settings.whatsNew.3": "Clickable hashtags and a Trending block in Explore.",
-  "settings.whatsNew.4": "A “Share / Copy link” button and a view counter on posts.",
-  "settings.whatsNew.5": "Mini-game “Pixel Battle”: a shared 64×64 canvas with a palette and a timer.",
-  "settings.whatsNew.6": "Follows and followers: a “Follow” button in profiles and “Following” and “Followers” counters.",
-  "settings.whatsNew.7": "Tabs in the home feed: “For you” and “Following”.",
-  "settings.whatsNew.8": "Reposts, bookmarks, notifications and an updated verification badge.",
-  "settings.whatsNew.9": "Voice and video calls in direct messages: WebRTC calls with buttons in the chat header.",
+  // v0.1.6 — Что нового
+  "settings.whatsNew.1": "Audio calls: a “Speaker” button and turning on the camera right during a call.",
+  "settings.whatsNew.2": "Call sounds (waiting tones and ringtone) and system call statuses in the chat.",
+  "settings.whatsNew.3": "Quick switching between multiple accounts on one device.",
+  "settings.whatsNew.4": "Show/hide password and a confirm password field when signing up.",
 
   // Пиксель-Батл
   "battle.title": "Pixel Battle",
@@ -402,6 +399,28 @@ const en = {
   "settings.delete.cancel": "Cancel",
   "settings.delete.deleting": "Deleting…",
   "settings.delete.error": "Could not delete the account",
+
+  // v0.1.6 — Звонки
+  "call.speaker": "Speaker",
+  "call.earpiece": "Earpiece",
+  "call.system.audio": "Audio call • {duration}",
+  "call.system.video": "Video call • {duration}",
+  "call.system.missed": "Missed call",
+  "call.system.declined": "Call declined",
+
+  // v0.1.6 — Аккаунты
+  "accounts.title": "Switch account",
+  "accounts.add": "Add another account",
+  "accounts.current": "Current",
+  "accounts.switching": "Switching…",
+  "accounts.error": "Could not switch account",
+  "accounts.remove": "Remove account",
+
+  // v0.1.6 — Пароль
+  "auth.confirmPassword": "Confirm password",
+  "validation.passwordMismatch": "Passwords do not match",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -545,6 +564,7 @@ const ru: Record<TranslationKey, string> = {
   "call.inProgress": "Вы уже в звонке",
   "call.permission": "Разрешите доступ к микрофону и камере",
   "call.failed": "Не удалось начать звонок",
+  "call.noDevice": "Микрофон или камера не найдены — продолжаем без них",
   "call.declined": "Звонок отклонён",
   "call.busy": "Пользователь занят",
   "call.ended": "Звонок завершён",
@@ -634,15 +654,10 @@ const ru: Record<TranslationKey, string> = {
   "settings.about.creatorHandle": "@flaro · официальный аккаунт приложения",
   "settings.logout": "Выйти из аккаунта",
   "settings.loggingOut": "Выходим…",
-  "settings.whatsNew.1": "Личные сообщения: переписки в реальном времени со счётчиком непрочитанных и кнопкой «Написать сообщение» в профиле.",
-  "settings.whatsNew.2": "Автовоспроизведение видео в ленте: без звука, с зацикливанием и запуском при появлении на экране.",
-  "settings.whatsNew.3": "Кликабельные хэштеги и блок «Актуальные темы» в Поиске.",
-  "settings.whatsNew.4": "Кнопка «Поделиться / Скопировать ссылку» и счётчик просмотров у постов.",
-  "settings.whatsNew.5": "Мини-игра «Пиксель-Батл»: общий холст 64×64 с палитрой и таймером.",
-  "settings.whatsNew.6": "Подписки и подписчики: кнопка «Подписаться» в профилях и счётчики «Читаемые» и «Подписчики».",
-  "settings.whatsNew.7": "Вкладки в главной ленте: «Для вас» и «Подписки».",
-  "settings.whatsNew.8": "Репосты, закладки, уведомления и обновлённый значок верификации.",
-  "settings.whatsNew.9": "Голосовые и видеозвонки в личных чатах: звонки на WebRTC с кнопками в шапке чата.",
+  "settings.whatsNew.1": "Аудиозвонки: кнопка «Громкая связь» и включение камеры прямо во время разговора.",
+  "settings.whatsNew.2": "Звуковые сигналы звонка (гудки ожидания и рингтон) и системные статусы звонков в чате.",
+  "settings.whatsNew.3": "Быстрое переключение между несколькими аккаунтами на одном устройстве.",
+  "settings.whatsNew.4": "Показ/скрытие пароля и поле подтверждения пароля при регистрации.",
 
   "battle.title": "Пиксель-Батл",
   "battle.loading": "Загрузка холста…",
@@ -754,6 +769,28 @@ const ru: Record<TranslationKey, string> = {
   "settings.delete.cancel": "Отмена",
   "settings.delete.deleting": "Удаляем…",
   "settings.delete.error": "Не удалось удалить аккаунт",
+
+  // v0.1.6 — Звонки
+  "call.speaker": "Громкая связь",
+  "call.earpiece": "Динамик телефона",
+  "call.system.audio": "Аудиозвонок • {duration}",
+  "call.system.video": "Видеозвонок • {duration}",
+  "call.system.missed": "Пропущенный звонок",
+  "call.system.declined": "Звонок отклонён",
+
+  // v0.1.6 — Аккаунты
+  "accounts.title": "Переключение аккаунта",
+  "accounts.add": "Добавить ещё один аккаунт",
+  "accounts.current": "Текущий",
+  "accounts.switching": "Переключаем…",
+  "accounts.error": "Не удалось переключить аккаунт",
+  "accounts.remove": "Удалить аккаунт",
+
+  // v0.1.6 — Пароль
+  "auth.confirmPassword": "Подтвердите пароль",
+  "validation.passwordMismatch": "Пароли не совпадают",
+  "auth.showPassword": "Показать пароль",
+  "auth.hidePassword": "Скрыть пароль",
 };
 
 const fr: Record<TranslationKey, string> = {
@@ -895,6 +932,7 @@ const fr: Record<TranslationKey, string> = {
   "call.inProgress": "Vous êtes déjà en appel",
   "call.permission": "Autorisez l'accès au microphone et à la caméra",
   "call.failed": "Impossible de démarrer l'appel",
+  "call.noDevice": "Microphone ou caméra introuvable — on continue sans",
   "call.declined": "Appel refusé",
   "call.busy": "L'utilisateur est occupé",
   "call.ended": "Appel terminé",
@@ -984,15 +1022,10 @@ const fr: Record<TranslationKey, string> = {
   "settings.about.creatorHandle": "@flaro · compte officiel de l'application",
   "settings.logout": "Se déconnecter",
   "settings.loggingOut": "Déconnexion…",
-  "settings.whatsNew.1": "Messages privés : discussions en temps réel avec compteur de non-lus et bouton « Écrire un message » dans les profils.",
-  "settings.whatsNew.2": "Lecture automatique des vidéos du fil : en sourdine, en boucle et au moment où elles apparaissent à l'écran.",
-  "settings.whatsNew.3": "Hashtags cliquables et bloc Tendances dans Explorer.",
-  "settings.whatsNew.4": "Bouton « Partager / Copier le lien » et compteur de vues sur les posts.",
-  "settings.whatsNew.5": "Mini-jeu « Pixel Battle » : un canevas partagé 64×64 avec palette et minuteur.",
-  "settings.whatsNew.6": "Abonnements et abonnés : bouton « Suivre » dans les profils et compteurs « Abonnements » et « Abonnés ».",
-  "settings.whatsNew.7": "Onglets dans le fil d'accueil : « Pour vous » et « Abonnements ».",
-  "settings.whatsNew.8": "Reposts, signets, notifications et badge de vérification mis à jour.",
-  "settings.whatsNew.9": "Appels vocaux et vidéo dans les messages privés : appels WebRTC avec des boutons dans l'en-tête de la conversation.",
+  "settings.whatsNew.1": "Appels audio : bouton « Haut-parleur » et activation de la caméra pendant l'appel.",
+  "settings.whatsNew.2": "Sons d'appel (tonalités d'attente et sonnerie) et statuts système des appels dans la discussion.",
+  "settings.whatsNew.3": "Changement rapide entre plusieurs comptes sur un même appareil.",
+  "settings.whatsNew.4": "Afficher/masquer le mot de passe et champ de confirmation du mot de passe à l'inscription.",
 
   "battle.title": "Pixel Battle",
   "battle.loading": "Chargement du canevas…",
@@ -1104,6 +1137,28 @@ const fr: Record<TranslationKey, string> = {
   "settings.delete.cancel": "Annuler",
   "settings.delete.deleting": "Suppression…",
   "settings.delete.error": "Impossible de supprimer le compte",
+
+  // v0.1.6 — Звонки
+  "call.speaker": "Haut-parleur",
+  "call.earpiece": "Écouteur",
+  "call.system.audio": "Appel audio • {duration}",
+  "call.system.video": "Appel vidéo • {duration}",
+  "call.system.missed": "Appel manqué",
+  "call.system.declined": "Appel refusé",
+
+  // v0.1.6 — Аккаунты
+  "accounts.title": "Changer de compte",
+  "accounts.add": "Ajouter un autre compte",
+  "accounts.current": "Actuel",
+  "accounts.switching": "Changement…",
+  "accounts.error": "Impossible de changer de compte",
+  "accounts.remove": "Supprimer le compte",
+
+  // v0.1.6 — Пароль
+  "auth.confirmPassword": "Confirmez le mot de passe",
+  "validation.passwordMismatch": "Les mots de passe ne correspondent pas",
+  "auth.showPassword": "Afficher le mot de passe",
+  "auth.hidePassword": "Masquer le mot de passe",
 };
 
 const de: Record<TranslationKey, string> = {
@@ -1245,6 +1300,7 @@ const de: Record<TranslationKey, string> = {
   "call.inProgress": "Sie sind bereits in einem Anruf",
   "call.permission": "Erlauben Sie den Zugriff auf Mikrofon und Kamera",
   "call.failed": "Anruf konnte nicht gestartet werden",
+  "call.noDevice": "Mikrofon oder Kamera nicht gefunden — Fortsetzung ohne",
   "call.declined": "Anruf abgelehnt",
   "call.busy": "Der Benutzer ist besetzt",
   "call.ended": "Anruf beendet",
@@ -1334,15 +1390,10 @@ const de: Record<TranslationKey, string> = {
   "settings.about.creatorHandle": "@flaro · offizielles App-Konto",
   "settings.logout": "Abmelden",
   "settings.loggingOut": "Abmeldung…",
-  "settings.whatsNew.1": "Direktnachrichten: Echtzeit-Chats mit Ungelesen-Zähler und einer Schaltfläche „Nachricht schreiben“ in Profilen.",
-  "settings.whatsNew.2": "Automatische Videowiedergabe im Feed: stumm, in Schleife und beim Erscheinen auf dem Bildschirm.",
-  "settings.whatsNew.3": "Anklickbare Hashtags und ein Trend-Block in Entdecken.",
-  "settings.whatsNew.4": "Schaltfläche „Teilen / Link kopieren“ und Aufrufzähler bei Beiträgen.",
-  "settings.whatsNew.5": "Mini-Spiel „Pixel Battle“: eine gemeinsame 64×64-Leinwand mit Palette und Timer.",
-  "settings.whatsNew.6": "Gefolgt und Follower: Schaltfläche „Folgen“ in Profilen sowie Zähler „Gefolgt“ und „Follower“.",
-  "settings.whatsNew.7": "Tabs im Start-Feed: „Für dich“ und „Gefolgt“.",
-  "settings.whatsNew.8": "Reposts, Lesezeichen, Benachrichtigungen und ein aktualisiertes Verifizierungs-Abzeichen.",
-  "settings.whatsNew.9": "Sprach- und Videoanrufe in Direktnachrichten: WebRTC-Anrufe mit Schaltflächen in der Chat-Kopfzeile.",
+  "settings.whatsNew.1": "Audioanrufe: Schaltfläche „Lautsprecher“ und Einschalten der Kamera direkt während des Anrufs.",
+  "settings.whatsNew.2": "Anruftöne (Wartetöne und Klingelton) und System-Anrufstatus im Chat.",
+  "settings.whatsNew.3": "Schneller Wechsel zwischen mehreren Konten auf einem Gerät.",
+  "settings.whatsNew.4": "Passwort anzeigen/verbergen und Feld zur Passwortbestätigung bei der Registrierung.",
 
   "battle.title": "Pixel Battle",
   "battle.loading": "Leinwand wird geladen…",
@@ -1454,6 +1505,28 @@ const de: Record<TranslationKey, string> = {
   "settings.delete.cancel": "Abbrechen",
   "settings.delete.deleting": "Wird gelöscht…",
   "settings.delete.error": "Das Konto konnte nicht gelöscht werden",
+
+  // v0.1.6 — Звонки
+  "call.speaker": "Lautsprecher",
+  "call.earpiece": "Hörer",
+  "call.system.audio": "Audiogespräch • {duration}",
+  "call.system.video": "Videoanruf • {duration}",
+  "call.system.missed": "Verpasster Anruf",
+  "call.system.declined": "Anruf abgelehnt",
+
+  // v0.1.6 — Аккаунты
+  "accounts.title": "Konto wechseln",
+  "accounts.add": "Weiteres Konto hinzufügen",
+  "accounts.current": "Aktuell",
+  "accounts.switching": "Wird gewechselt…",
+  "accounts.error": "Konto konnte nicht gewechselt werden",
+  "accounts.remove": "Konto entfernen",
+
+  // v0.1.6 — Пароль
+  "auth.confirmPassword": "Passwort bestätigen",
+  "validation.passwordMismatch": "Die Passwörter stimmen nicht überein",
+  "auth.showPassword": "Passwort anzeigen",
+  "auth.hidePassword": "Passwort verbergen",
 };
 
 const ro: Record<TranslationKey, string> = {
@@ -1595,6 +1668,7 @@ const ro: Record<TranslationKey, string> = {
   "call.inProgress": "Sunteți deja într-un apel",
   "call.permission": "Permiteți accesul la microfon și cameră",
   "call.failed": "Nu s-a putut începe apelul",
+  "call.noDevice": "Microfon sau cameră negăsite — continuăm fără ele",
   "call.declined": "Apel respins",
   "call.busy": "Utilizatorul este ocupat",
   "call.ended": "Apel încheiat",
@@ -1684,15 +1758,10 @@ const ro: Record<TranslationKey, string> = {
   "settings.about.creatorHandle": "@flaro · cont oficial al aplicației",
   "settings.logout": "Deconectează-te",
   "settings.loggingOut": "Se deconectează…",
-  "settings.whatsNew.1": "Mesaje directe: conversații în timp real cu contor de necitite și butonul „Trimite mesaj” în profiluri.",
-  "settings.whatsNew.2": "Redare automată a videoclipurilor în feed: fără sunet, în buclă și la apariția pe ecran.",
-  "settings.whatsNew.3": "Hashtaguri clicabile și un bloc Teme populare în Explorează.",
-  "settings.whatsNew.4": "Butonul „Distribuie / Copiază linkul” și contor de vizualizări la postări.",
-  "settings.whatsNew.5": "Mini-joc „Pixel Battle”: un canvas comun 64×64 cu paletă și cronometru.",
-  "settings.whatsNew.6": "Abonări și abonați: butonul „Abonează-te” în profiluri și contoarele „Abonări” și „Abonați”.",
-  "settings.whatsNew.7": "File în feed-ul principal: „Pentru tine” și „Abonări”.",
-  "settings.whatsNew.8": "Repostări, marcaje, notificări și insignă de verificare actualizată.",
-  "settings.whatsNew.9": "Apeluri vocale și video în mesajele directe: apeluri WebRTC cu butoane în antetul conversației.",
+  "settings.whatsNew.1": "Apeluri audio: buton „Difuzor” și pornirea camerei chiar în timpul apelului.",
+  "settings.whatsNew.2": "Semnale de apel (tonuri de așteptare și sonerie) și stări de sistem ale apelurilor în conversație.",
+  "settings.whatsNew.3": "Comutare rapidă între mai multe conturi pe același dispozitiv.",
+  "settings.whatsNew.4": "Afișare/ascundere parolă și câmp de confirmare a parolei la înregistrare.",
 
   "battle.title": "Pixel Battle",
   "battle.loading": "Se încarcă canvasul…",
@@ -1804,6 +1873,28 @@ const ro: Record<TranslationKey, string> = {
   "settings.delete.cancel": "Anulează",
   "settings.delete.deleting": "Se șterge…",
   "settings.delete.error": "Contul nu a putut fi șters",
+
+  // v0.1.6 — Звонки
+  "call.speaker": "Difuzor",
+  "call.earpiece": "Receptor",
+  "call.system.audio": "Apel audio • {duration}",
+  "call.system.video": "Apel video • {duration}",
+  "call.system.missed": "Apel pierdut",
+  "call.system.declined": "Apel refuzat",
+
+  // v0.1.6 — Аккаунты
+  "accounts.title": "Schimbă contul",
+  "accounts.add": "Adaugă un alt cont",
+  "accounts.current": "Curent",
+  "accounts.switching": "Se schimbă…",
+  "accounts.error": "Contul nu a putut fi schimbat",
+  "accounts.remove": "Elimină contul",
+
+  // v0.1.6 — Пароль
+  "auth.confirmPassword": "Confirmă parola",
+  "validation.passwordMismatch": "Parolele nu se potrivesc",
+  "auth.showPassword": "Afișează parola",
+  "auth.hidePassword": "Ascunde parola",
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

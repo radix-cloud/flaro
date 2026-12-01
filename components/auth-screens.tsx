@@ -13,6 +13,63 @@ import { errorText, getSupabase } from "@/lib/supabase";
 const fieldClass =
   "h-12 w-full rounded-xl border border-line bg-transparent px-3 outline-none focus:border-accent";
 
+/** Поле пароля с минималистичной кнопкой-«глазиком» для показа/скрытия текста. */
+function PasswordField({
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoComplete: string;
+}) {
+  const { t } = useI18n();
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        className={`${fieldClass} pr-12`}
+        type={visible ? "text" : "password"}
+        required
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((state) => !state)}
+        aria-label={visible ? t("auth.hidePassword") : t("auth.showPassword")}
+        aria-pressed={visible}
+        className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-full text-muted transition hover:text-foreground"
+      >
+        {visible ? <EyeOffIcon /> : <EyeIcon />}
+      </button>
+    </div>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a16.6 16.6 0 0 1-3.2 3.9M6.4 6.5A16.3 16.3 0 0 0 2.5 12S6 18 12 18a9.3 9.3 0 0 0 3.9-.8" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </svg>
+  );
+}
+
 /** Детерминированное значение по умолчанию: пререндер не должен читать текущую дату. */
 const FALLBACK_YEAR = 2000;
 const INITIAL_BIRTH: BirthDate = { month: 1, day: 1, year: FALLBACK_YEAR };
@@ -57,7 +114,7 @@ export function LoginScreen() {
         }}
       >
         <input className={fieldClass} type="email" required autoComplete="email" placeholder={t("common.email")} value={email} onChange={(event) => setEmail(event.target.value)} />
-        <input className={fieldClass} type="password" required autoComplete="current-password" placeholder={t("auth.password")} value={password} onChange={(event) => setPassword(event.target.value)} />
+        <PasswordField value={password} onChange={setPassword} placeholder={t("auth.password")} autoComplete="current-password" />
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy}>
           {busy ? t("auth.login.busy") : t("common.login")}
@@ -79,6 +136,7 @@ export function RegisterScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
@@ -121,6 +179,10 @@ export function RegisterScreen() {
     }
     if (password.length < 6) {
       setError(t("validation.password"));
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(t("validation.passwordMismatch"));
       return;
     }
     if (phone.trim() && !/^[0-9+\-\s()]{7,20}$/.test(phone.trim())) {
@@ -199,7 +261,11 @@ export function RegisterScreen() {
         <input className={fieldClass} required placeholder={t("auth.register.username")} autoCapitalize="none" value={username} maxLength={20} onChange={(event) => setUsername(event.target.value)} />
         <input className={fieldClass} type="email" required autoComplete="email" placeholder={t("common.email")} value={email} onChange={(event) => setEmail(event.target.value)} />
         <input className={fieldClass} type="tel" placeholder={t("auth.register.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} />
-        <input className={fieldClass} type="password" required autoComplete="new-password" placeholder={t("auth.password")} value={password} onChange={(event) => setPassword(event.target.value)} />
+        <PasswordField value={password} onChange={setPassword} placeholder={t("auth.password")} autoComplete="new-password" />
+        <PasswordField value={confirmPassword} onChange={setConfirmPassword} placeholder={t("auth.confirmPassword")} autoComplete="new-password" />
+        {confirmPassword.length > 0 && password !== confirmPassword ? (
+          <p className="text-sm text-danger">{t("validation.passwordMismatch")}</p>
+        ) : null}
 
         <div className="pt-1">
           <span className="mb-2 block text-sm text-muted">{t("auth.register.birthdate")}</span>
@@ -228,7 +294,7 @@ export function RegisterScreen() {
 
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {notice ? <p className="text-sm text-accent">{notice}</p> : null}
-        <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy || !ageOk || !agreed}>
+        <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy || !ageOk || !agreed || password !== confirmPassword}>
           {busy ? t("auth.register.busy") : t("auth.register.submit")}
         </button>
       </form>

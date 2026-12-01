@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RefreshProvider, useAuth } from "@/components/auth-provider";
+import { AccountSwitcher } from "@/components/account-switcher";
 import { ComposeBox } from "@/components/compose-box";
 import { useI18n } from "@/components/i18n-provider";
 import { Avatar, Logo, VerifiedBadge } from "@/components/ui";
@@ -27,6 +28,7 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
   const { profile, user, loading } = useAuth();
   const [composeOpen, setComposeOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const profileHref = profile ? `/profile/${profile.username}` : "/login";
   // Экран диалога (/messages/[username]) сам управляет нижним отступом, чтобы не было двойного запаса.
   const isChatDetail = /^\/messages\/.+/.test(pathname);
@@ -60,21 +62,33 @@ function ShellFrame({ title, children }: { title: TranslationKey; children: Reac
               <span className="hidden xl:inline">{t("nav.post")}</span>
             </button>
           </div>
-          <div className="pb-3">
+          <div className="relative pb-3">
             {loading ? null : user && profile ? (
-              <Link
-                href={profileHref}
-                className="flex w-full items-center gap-3 rounded-full p-2 text-left transition hover:bg-hover"
-              >
-                <Avatar url={profile.avatar_url} name={profile.display_name} size={40} />
-                <span className="hidden min-w-0 xl:block">
-                  <span className="flex items-center gap-1">
-                    <span className="truncate font-bold">{profile.display_name}</span>
-                    {profile.is_verified ? <VerifiedBadge /> : null}
+              <>
+                {accountMenuOpen ? (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setAccountMenuOpen(false)} />
+                    <div className="absolute bottom-full left-0 z-50 mb-2 w-[300px] overflow-hidden rounded-2xl border border-line bg-background py-1 shadow-2xl">
+                      <AccountSwitcher onDone={() => setAccountMenuOpen(false)} />
+                    </div>
+                  </>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((value) => !value)}
+                  aria-expanded={accountMenuOpen}
+                  className="flex w-full items-center gap-3 rounded-full p-2 text-left transition hover:bg-hover"
+                >
+                  <Avatar url={profile.avatar_url} name={profile.display_name} size={40} />
+                  <span className="hidden min-w-0 xl:block">
+                    <span className="flex items-center gap-1">
+                      <span className="truncate font-bold">{profile.display_name}</span>
+                      {profile.is_verified ? <VerifiedBadge /> : null}
+                    </span>
+                    <span className="block truncate text-sm text-muted">@{profile.username}</span>
                   </span>
-                  <span className="block truncate text-sm text-muted">@{profile.username}</span>
-                </span>
-              </Link>
+                </button>
+              </>
             ) : (
               <Link href="/login" className={`${navClass(false)} xl:w-full`}>
                 <UserIcon />
@@ -232,7 +246,7 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
         onClick={onClose}
       />
       <aside
-        className="absolute inset-y-0 left-0 flex w-[78%] max-w-[320px] flex-col border-r border-line bg-background"
+        className="absolute inset-y-0 left-0 flex w-[78%] max-w-[320px] flex-col overflow-y-auto border-r border-line bg-background"
         style={{
           animation: "flaro-drawer-in 0.25s ease-out",
           paddingTop: "env(safe-area-inset-top)",
@@ -291,6 +305,12 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
           <DrawerLink href="/bookmarks" label={t("nav.bookmarks")} icon={<BookmarkIcon />} onNavigate={onClose} />
           <DrawerLink href="/settings" label={t("nav.settings")} icon={<SettingsIcon />} onNavigate={onClose} />
         </nav>
+
+        {user ? (
+          <div className="mt-auto border-t border-line py-1">
+            <AccountSwitcher onDone={onClose} />
+          </div>
+        ) : null}
       </aside>
     </div>
   );

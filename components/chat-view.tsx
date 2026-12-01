@@ -11,8 +11,10 @@ import { useI18n } from "@/components/i18n-provider";
 import { formatRelative } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
 import {
+  callMessageText,
   fetchMessages,
   fetchProfileByUsername,
+  isCallMessage,
   markMessagesRead,
   sendMessage,
   subscribeMessages,
@@ -240,6 +242,16 @@ export function ChatView() {
                 </p>
               ) : (
                 messages.map((message) => {
+                  // Системные сообщения о звонках показываем по центру, без пузыря.
+                  if (isCallMessage(message.content)) {
+                    return (
+                      <div key={message.id} className="flex justify-center py-0.5">
+                        <span className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-400">
+                          {callMessageText(message.content)}
+                        </span>
+                      </div>
+                    );
+                  }
                   const mine = message.sender_id === user.id;
                   return (
                     <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>

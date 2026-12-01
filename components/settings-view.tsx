@@ -12,7 +12,7 @@ import { LANGUAGES, type TranslationKey } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";
 import { errorText, getSupabase } from "@/lib/supabase";
 
-const APP_VERSION = "0.1.5";
+const APP_VERSION = "0.1.6";
 const PHONE_PATTERN = /^[0-9+\-\s()]{7,20}$/;
 
 /** Список нововведений блока «Что нового» — ключи словаря. */
@@ -21,11 +21,6 @@ const WHATS_NEW_KEYS: TranslationKey[] = [
   "settings.whatsNew.2",
   "settings.whatsNew.3",
   "settings.whatsNew.4",
-  "settings.whatsNew.5",
-  "settings.whatsNew.6",
-  "settings.whatsNew.7",
-  "settings.whatsNew.8",
-  "settings.whatsNew.9",
 ];
 
 export function SettingsView() {
@@ -369,7 +364,7 @@ function AboutSection() {
           <ul className="mt-3 space-y-2">
             {WHATS_NEW_KEYS.map((key) => (
               <li key={key} className="flex gap-2 text-sm text-muted">
-                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-muted" />
                 <span>{t(key)}</span>
               </li>
             ))}
@@ -608,7 +603,7 @@ function ToggleRow({
 
 function SparkIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" className="shrink-0 text-accent">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" className="shrink-0 text-muted">
       <path d="M12 2.5l1.9 5.3 5.3 1.9-5.3 1.9L12 17l-1.9-5.4L4.8 9.7l5.3-1.9L12 2.5Z" />
       <path d="M18.5 15l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4Z" />
     </svg>
