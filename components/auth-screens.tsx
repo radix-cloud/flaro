@@ -215,6 +215,7 @@ function LanguageSwitch() {
 }
 
 function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-md">
@@ -227,6 +228,17 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: st
         <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
         <p className="mt-2 mb-6 text-muted">{subtitle}</p>
         {children}
+        <p className="mt-8 text-center text-sm text-muted">
+          {t("auth.footer.prefix")}{" "}
+          <Link href="/terms" className="font-semibold text-accent hover:underline">
+            {t("terms.title")}
+          </Link>{" "}
+          {t("auth.footer.and")}{" "}
+          <Link href="/privacy" className="font-semibold text-accent hover:underline">
+            {t("privacy.title")}
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

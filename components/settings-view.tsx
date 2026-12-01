@@ -345,6 +345,17 @@ function AboutSection() {
           </div>
         </div>
       </div>
+
+      <div className="divide-y divide-line">
+        <Link href="/privacy" className="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-hover">
+          <span className="text-[15px]">{t("privacy.title")}</span>
+          <ChevronRightIcon />
+        </Link>
+        <Link href="/terms" className="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-hover">
+          <span className="text-[15px]">{t("terms.title")}</span>
+          <ChevronRightIcon />
+        </Link>
+      </div>
     </SettingsSection>
   );
 }
@@ -473,6 +484,26 @@ function ChevronIcon({ open }: { open: boolean }) {
       className={`shrink-0 text-muted transition-transform duration-300 ${open ? "rotate-180" : ""}`}
     >
       <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/** Стрелка вправо для навигационных строк. */
+function ChevronRightIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="shrink-0 text-muted"
+    >
+      <path d="m9 6 6 6-6 6" />
     </svg>
   );
 }
