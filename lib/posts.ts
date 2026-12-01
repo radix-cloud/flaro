@@ -2,7 +2,7 @@ import { one } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase";
 import type { Author, Comment, Post } from "@/lib/types";
 
-const AUTHOR_FIELDS = "id, username, display_name, avatar_url, is_verified, badge_text";
+const AUTHOR_FIELDS = "id, username, display_name, avatar_url, is_verified, badge_text, is_private";
 
 const POST_SELECT = `
   id, user_id, content, media_url, media_type, created_at, is_pinned, views,

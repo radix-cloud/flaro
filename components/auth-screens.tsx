@@ -2,15 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { useI18n } from "@/components/i18n-provider";
 import { Logo, primaryButtonClass } from "@/components/ui";
+import { ageFromDate, DateWheelPicker, type BirthDate } from "@/components/wheel-picker";
 import { LANGUAGES } from "@/lib/i18n";
 import { errorText, getSupabase } from "@/lib/supabase";
 
 const fieldClass =
   "h-12 w-full rounded-xl border border-line bg-transparent px-3 outline-none focus:border-accent";
+
+/** Детерминированное значение по умолчанию: пререндер не должен читать текущую дату. */
+const FALLBACK_YEAR = 2000;
+const INITIAL_BIRTH: BirthDate = { month: 1, day: 1, year: FALLBACK_YEAR };
 
 export function LoginScreen() {
   const { configured } = useAuth();
@@ -70,16 +75,32 @@ export function LoginScreen() {
 
 export function RegisterScreen() {
   const { configured } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
+  const [birth, setBirth] = useState<BirthDate>(INITIAL_BIRTH);
+  const [today, setToday] = useState<Date | null>(null);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Текущая дата нужна для проверки 13+, но читать её во время рендера нельзя.
+  // Заполняем после монтирования: SSR и первый рендер используют детерминированное значение.
+  useEffect(() => {
+    const now = new Date();
+    startTransition(() => {
+      setToday(now);
+      setBirth({ month: now.getMonth() + 1, day: 1, year: now.getFullYear() - 20 });
+    });
+  }, []);
+
+  const age = today ? ageFromDate(birth, today) : null;
+  const ageOk = age !== null && age >= 13;
 
   async function submit() {
     setError("");
@@ -106,6 +127,13 @@ export function RegisterScreen() {
       setError(t("validation.phone"));
       return;
     }
+    if (!ageOk) {
+      setError(t("auth.register.ageError"));
+      return;
+    }
+    if (!agreed) return;
+
+    const birthDate = `${birth.year}-${String(birth.month).padStart(2, "0")}-${String(birth.day).padStart(2, "0")}`;
 
     setBusy(true);
     try {
@@ -125,6 +153,7 @@ export function RegisterScreen() {
             username: nick,
             display_name: name,
             phone: phone.trim(),
+            birth_date: birthDate,
           },
           emailRedirectTo: window.location.origin,
         },
@@ -171,9 +200,35 @@ export function RegisterScreen() {
         <input className={fieldClass} type="email" required autoComplete="email" placeholder={t("common.email")} value={email} onChange={(event) => setEmail(event.target.value)} />
         <input className={fieldClass} type="tel" placeholder={t("auth.register.phone")} value={phone} onChange={(event) => setPhone(event.target.value)} />
         <input className={fieldClass} type="password" required autoComplete="new-password" placeholder={t("auth.password")} value={password} onChange={(event) => setPassword(event.target.value)} />
+
+        <div className="pt-1">
+          <span className="mb-2 block text-sm text-muted">{t("auth.register.birthdate")}</span>
+          <DateWheelPicker
+            value={birth}
+            onChange={setBirth}
+            locale={locale}
+            currentYear={today ? today.getFullYear() : FALLBACK_YEAR}
+            labels={{ month: t("auth.register.month"), day: t("auth.register.day"), year: t("auth.register.year") }}
+          />
+          {today && !ageOk ? (
+            <p className="mt-2 text-sm text-danger">{t("auth.register.ageError")}</p>
+          ) : (
+            <p className="mt-2 text-xs text-muted">{t("auth.register.birthdateHint")}</p>
+          )}
+        </div>
+
+        <ConsentCheckbox
+          checked={agreed}
+          onChange={setAgreed}
+          prefix={t("auth.register.acceptPrefix")}
+          and={t("auth.footer.and")}
+          termsLabel={t("auth.register.termsLink")}
+          privacyLabel={t("auth.register.privacyLink")}
+        />
+
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {notice ? <p className="text-sm text-accent">{notice}</p> : null}
-        <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy}>
+        <button className={`${primaryButtonClass} h-12 w-full`} disabled={busy || !ageOk || !agreed}>
           {busy ? t("auth.register.busy") : t("auth.register.submit")}
         </button>
       </form>
@@ -184,6 +239,47 @@ export function RegisterScreen() {
         </Link>
       </p>
     </AuthLayout>
+  );
+}
+
+/** Обязательный чекбокс согласия со ссылками на Условия и Политику. */
+function ConsentCheckbox({
+  checked,
+  onChange,
+  prefix,
+  and,
+  termsLabel,
+  privacyLabel,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  prefix: string;
+  and: string;
+  termsLabel: string;
+  privacyLabel: string;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2.5 pt-1">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+      <span className="mt-px grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border border-line transition peer-checked:border-contrast peer-checked:bg-contrast peer-focus-visible:ring-2 peer-focus-visible:ring-foreground">
+        {checked ? (
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden className="text-contrast-ink">
+            <path d="M5 12.5 10 17.5 19 7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : null}
+      </span>
+      <span className="text-sm text-muted">
+        {prefix}{" "}
+        <Link href="/terms" className="font-semibold text-accent hover:underline">
+          {termsLabel}
+        </Link>{" "}
+        {and}{" "}
+        <Link href="/privacy" className="font-semibold text-accent hover:underline">
+          {privacyLabel}
+        </Link>
+        .
+      </span>
+    </label>
   );
 }
 

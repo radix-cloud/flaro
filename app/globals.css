@@ -78,6 +78,18 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Барабан выбора даты: скрытый скроллбар, инерция на iOS и запрет прокрутки страницы */
+.wheel-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wheel-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* Анимации мобильного бокового меню (без градиентов) */
 @keyframes flaro-drawer-in {
   from {

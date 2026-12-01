@@ -15,11 +15,15 @@ create table if not exists public.profiles (
   banner_url text,
   is_verified boolean not null default false,
   badge_text text,
+  is_private boolean not null default false,
   created_at timestamptz not null default now(),
   constraint profiles_username_format check (username ~ '^[a-z0-9_]{3,20}$'),
   constraint profiles_display_name_len check (char_length(display_name) between 1 and 50),
   constraint profiles_bio_len check (char_length(bio) <= 160)
 );
+
+-- Для уже существующих баз: поле приватности профиля (закрытый аккаунт).
+alter table public.profiles add column if not exists is_private boolean not null default false;
 
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
@@ -125,9 +129,12 @@ alter table public.pixel_canvas enable row level security;
 drop policy if exists "profiles_select" on public.profiles;
 drop policy if exists "profiles_insert" on public.profiles;
 drop policy if exists "profiles_update" on public.profiles;
+drop policy if exists "profiles_delete" on public.profiles;
 create policy "profiles_select" on public.profiles for select using (true);
 create policy "profiles_insert" on public.profiles for insert to authenticated with check (auth.uid() = id);
 create policy "profiles_update" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+-- Полное удаление аккаунта: пользователь может удалить только свой профиль.
+create policy "profiles_delete" on public.profiles for delete to authenticated using (auth.uid() = id);
 
 drop policy if exists "posts_select" on public.posts;
 drop policy if exists "posts_insert" on public.posts;
@@ -198,7 +205,7 @@ create policy "pixel_canvas_update" on public.pixel_canvas for update to authent
 
 grant usage on schema public to anon, authenticated;
 grant select on public.profiles to anon, authenticated;
-grant insert, update on public.profiles to authenticated;
+grant insert, update, delete on public.profiles to authenticated;
 grant select on public.posts to anon, authenticated;
 grant insert, update, delete on public.posts to authenticated;
 grant select on public.comments to anon, authenticated;

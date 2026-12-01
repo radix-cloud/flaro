@@ -369,6 +369,39 @@ const en = {
   "terms.copyright.body": "The user confirms that they have the right to publish the uploaded photos and videos. The administration removes content based on justified complaints from rights holders sent to flaro313@gmail.com.",
   "auth.footer.prefix": "By continuing you agree to our",
   "auth.footer.and": "and",
+
+  // Регистрация: дата рождения и согласие
+  "auth.register.birthdate": "Date of birth",
+  "auth.register.birthdateHint": "Registration is available from the age of 13. Your date of birth is not shown publicly.",
+  "auth.register.month": "Month",
+  "auth.register.day": "Day",
+  "auth.register.year": "Year",
+  "auth.register.ageError": "Registration on Flaro is available to users aged 13 and older.",
+  "auth.register.birthdateRequired": "Please specify your full date of birth.",
+  "auth.register.acceptPrefix": "I accept the",
+  "auth.register.termsLink": "Terms of Service",
+  "auth.register.privacyLink": "Privacy Policy",
+
+  // Конфиденциальность аккаунта
+  "settings.privacy.title": "Privacy",
+  "settings.privacy.desc": "Account visibility settings.",
+  "settings.privacy.privateAccount": "Private account",
+  "settings.privacy.privateAccountDesc": "Only your followers can see your posts.",
+  "settings.privacy.updated": "Privacy setting saved",
+  "profile.private.title": "This account is private",
+  "profile.private.body": "Follow this account to see their posts.",
+
+  // Удаление аккаунта
+  "settings.delete.title": "Delete account",
+  "settings.delete.desc": "Permanently delete your account and all data.",
+  "settings.delete.button": "Delete account",
+  "settings.delete.confirmTitle": "Delete account?",
+  "settings.delete.confirmBody": "This cannot be undone. Your posts, messages and profile will be permanently deleted. Type DELETE to confirm.",
+  "settings.delete.placeholder": "Type DELETE",
+  "settings.delete.confirm": "Delete",
+  "settings.delete.cancel": "Cancel",
+  "settings.delete.deleting": "Deleting…",
+  "settings.delete.error": "Could not delete the account",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -688,6 +721,39 @@ const ru: Record<TranslationKey, string> = {
   "terms.copyright.body": "Пользователь подтверждает, что имеет право публиковать загружаемые фото и видео. Администрация удаляет контент по обоснованным жалобам правообладателей на flaro313@gmail.com.",
   "auth.footer.prefix": "Продолжая, вы соглашаетесь с",
   "auth.footer.and": "и",
+
+  // Регистрация: дата рождения и согласие
+  "auth.register.birthdate": "Дата рождения",
+  "auth.register.birthdateHint": "Регистрация доступна с 13 лет. Дата рождения не показывается другим пользователям.",
+  "auth.register.month": "Месяц",
+  "auth.register.day": "День",
+  "auth.register.year": "Год",
+  "auth.register.ageError": "Регистрация в Flaro доступна пользователям с 13 лет",
+  "auth.register.birthdateRequired": "Укажите полную дату рождения.",
+  "auth.register.acceptPrefix": "Я принимаю",
+  "auth.register.termsLink": "Условия использования",
+  "auth.register.privacyLink": "Политику конфиденциальности",
+
+  // Конфиденциальность аккаунта
+  "settings.privacy.title": "Конфиденциальность",
+  "settings.privacy.desc": "Настройки видимости аккаунта.",
+  "settings.privacy.privateAccount": "Закрытый аккаунт",
+  "settings.privacy.privateAccountDesc": "Посты видны только вашим подписчикам.",
+  "settings.privacy.updated": "Настройка конфиденциальности сохранена",
+  "profile.private.title": "Этот аккаунт закрыт",
+  "profile.private.body": "Подпишитесь, чтобы видеть посты.",
+
+  // Удаление аккаунта
+  "settings.delete.title": "Удаление аккаунта",
+  "settings.delete.desc": "Навсегда удалить аккаунт и все данные.",
+  "settings.delete.button": "Удалить аккаунт",
+  "settings.delete.confirmTitle": "Удалить аккаунт?",
+  "settings.delete.confirmBody": "Действие необратимо. Ваши посты, сообщения и профиль будут удалены навсегда. Введите DELETE для подтверждения.",
+  "settings.delete.placeholder": "Введите DELETE",
+  "settings.delete.confirm": "Удалить",
+  "settings.delete.cancel": "Отмена",
+  "settings.delete.deleting": "Удаляем…",
+  "settings.delete.error": "Не удалось удалить аккаунт",
 };
 
 const fr: Record<TranslationKey, string> = {
@@ -1005,6 +1071,39 @@ const fr: Record<TranslationKey, string> = {
   "terms.copyright.body": "L'utilisateur confirme qu'il a le droit de publier les photos et vidéos téléversées. L'administration supprime le contenu sur la base de plaintes justifiées des ayants droit envoyées à flaro313@gmail.com.",
   "auth.footer.prefix": "En continuant, vous acceptez nos",
   "auth.footer.and": "et",
+
+  // Регистрация: дата рождения и согласие
+  "auth.register.birthdate": "Date de naissance",
+  "auth.register.birthdateHint": "L'inscription est possible à partir de 13 ans. Votre date de naissance n'est pas affichée publiquement.",
+  "auth.register.month": "Mois",
+  "auth.register.day": "Jour",
+  "auth.register.year": "Année",
+  "auth.register.ageError": "L'inscription à Flaro est réservée aux utilisateurs de 13 ans et plus.",
+  "auth.register.birthdateRequired": "Veuillez indiquer votre date de naissance complète.",
+  "auth.register.acceptPrefix": "J'accepte les",
+  "auth.register.termsLink": "Conditions d'utilisation",
+  "auth.register.privacyLink": "Politique de confidentialité",
+
+  // Конфиденциальность аккаунта
+  "settings.privacy.title": "Confidentialité",
+  "settings.privacy.desc": "Paramètres de visibilité du compte.",
+  "settings.privacy.privateAccount": "Compte privé",
+  "settings.privacy.privateAccountDesc": "Seuls vos abonnés peuvent voir vos publications.",
+  "settings.privacy.updated": "Paramètre de confidentialité enregistré",
+  "profile.private.title": "Ce compte est privé",
+  "profile.private.body": "Abonnez-vous à ce compte pour voir ses publications.",
+
+  // Удаление аккаунта
+  "settings.delete.title": "Supprimer le compte",
+  "settings.delete.desc": "Supprimer définitivement le compte et toutes les données.",
+  "settings.delete.button": "Supprimer le compte",
+  "settings.delete.confirmTitle": "Supprimer le compte ?",
+  "settings.delete.confirmBody": "Cette action est irréversible. Vos publications, messages et profil seront définitivement supprimés. Saisissez DELETE pour confirmer.",
+  "settings.delete.placeholder": "Saisissez DELETE",
+  "settings.delete.confirm": "Supprimer",
+  "settings.delete.cancel": "Annuler",
+  "settings.delete.deleting": "Suppression…",
+  "settings.delete.error": "Impossible de supprimer le compte",
 };
 
 const de: Record<TranslationKey, string> = {
@@ -1322,6 +1421,39 @@ const de: Record<TranslationKey, string> = {
   "terms.copyright.body": "Der Nutzer bestätigt, dass er das Recht hat, die hochgeladenen Fotos und Videos zu veröffentlichen. Die Verwaltung entfernt Inhalte aufgrund begründeter Beschwerden von Rechteinhabern an flaro313@gmail.com.",
   "auth.footer.prefix": "Durch die Fortsetzung stimmen Sie unseren",
   "auth.footer.and": "und",
+
+  // Регистрация: дата рождения и согласие
+  "auth.register.birthdate": "Geburtsdatum",
+  "auth.register.birthdateHint": "Die Registrierung ist ab 13 Jahren möglich. Ihr Geburtsdatum wird nicht öffentlich angezeigt.",
+  "auth.register.month": "Monat",
+  "auth.register.day": "Tag",
+  "auth.register.year": "Jahr",
+  "auth.register.ageError": "Die Registrierung bei Flaro ist für Nutzer ab 13 Jahren möglich.",
+  "auth.register.birthdateRequired": "Bitte geben Sie Ihr vollständiges Geburtsdatum an.",
+  "auth.register.acceptPrefix": "Ich akzeptiere die",
+  "auth.register.termsLink": "Nutzungsbedingungen",
+  "auth.register.privacyLink": "Datenschutzerklärung",
+
+  // Конфиденциальность аккаунта
+  "settings.privacy.title": "Datenschutz",
+  "settings.privacy.desc": "Sichtbarkeitseinstellungen des Kontos.",
+  "settings.privacy.privateAccount": "Privates Konto",
+  "settings.privacy.privateAccountDesc": "Nur Ihre Follower können Ihre Beiträge sehen.",
+  "settings.privacy.updated": "Datenschutzeinstellung gespeichert",
+  "profile.private.title": "Dieses Konto ist privat",
+  "profile.private.body": "Folgen Sie diesem Konto, um seine Beiträge zu sehen.",
+
+  // Удаление аккаунта
+  "settings.delete.title": "Konto löschen",
+  "settings.delete.desc": "Konto und alle Daten dauerhaft löschen.",
+  "settings.delete.button": "Konto löschen",
+  "settings.delete.confirmTitle": "Konto löschen?",
+  "settings.delete.confirmBody": "Dies ist unwiderruflich. Ihre Beiträge, Nachrichten und Ihr Profil werden dauerhaft gelöscht. Geben Sie DELETE ein, um zu bestätigen.",
+  "settings.delete.placeholder": "DELETE eingeben",
+  "settings.delete.confirm": "Löschen",
+  "settings.delete.cancel": "Abbrechen",
+  "settings.delete.deleting": "Wird gelöscht…",
+  "settings.delete.error": "Das Konto konnte nicht gelöscht werden",
 };
 
 const ro: Record<TranslationKey, string> = {
@@ -1639,6 +1771,39 @@ const ro: Record<TranslationKey, string> = {
   "terms.copyright.body": "Utilizatorul confirmă că are dreptul de a publica fotografiile și videoclipurile încărcate. Administrația elimină conținutul pe baza plângerilor justificate ale titularilor de drepturi adresate la flaro313@gmail.com.",
   "auth.footer.prefix": "Continuând, sunteți de acord cu",
   "auth.footer.and": "și",
+
+  // Регистрация: дата рождения и согласие
+  "auth.register.birthdate": "Data nașterii",
+  "auth.register.birthdateHint": "Înregistrarea este posibilă de la 13 ani. Data nașterii nu este afișată public.",
+  "auth.register.month": "Luna",
+  "auth.register.day": "Ziua",
+  "auth.register.year": "Anul",
+  "auth.register.ageError": "Înregistrarea pe Flaro este disponibilă utilizatorilor de 13 ani și peste.",
+  "auth.register.birthdateRequired": "Vă rugăm să indicați data completă a nașterii.",
+  "auth.register.acceptPrefix": "Accept",
+  "auth.register.termsLink": "Termenii de utilizare",
+  "auth.register.privacyLink": "Politica de confidențialitate",
+
+  // Конфиденциальность аккаунта
+  "settings.privacy.title": "Confidențialitate",
+  "settings.privacy.desc": "Setări de vizibilitate a contului.",
+  "settings.privacy.privateAccount": "Cont privat",
+  "settings.privacy.privateAccountDesc": "Doar abonații tăi pot vedea postările.",
+  "settings.privacy.updated": "Setarea de confidențialitate a fost salvată",
+  "profile.private.title": "Acest cont este privat",
+  "profile.private.body": "Abonează-te la acest cont pentru a-i vedea postările.",
+
+  // Удаление аккаунта
+  "settings.delete.title": "Șterge contul",
+  "settings.delete.desc": "Șterge definitiv contul și toate datele.",
+  "settings.delete.button": "Șterge contul",
+  "settings.delete.confirmTitle": "Ștergi contul?",
+  "settings.delete.confirmBody": "Această acțiune este ireversibilă. Postările, mesajele și profilul tău vor fi șterse definitiv. Scrie DELETE pentru a confirma.",
+  "settings.delete.placeholder": "Scrie DELETE",
+  "settings.delete.confirm": "Șterge",
+  "settings.delete.cancel": "Anulează",
+  "settings.delete.deleting": "Se șterge…",
+  "settings.delete.error": "Contul nu a putut fi șters",
 };
 
 export const translations: Record<Language, Record<TranslationKey, string>> = {

@@ -176,8 +176,18 @@ export function ProfileView({ username }: { username: string }) {
         ) : null}
         <p className="mt-3 text-sm text-muted">{t("profile.joined", { date: formatJoined(profile.created_at, locale) })}</p>
       </div>
-      <div className="border-b border-line px-4 py-3 text-sm font-bold">{t("profile.posts")}</div>
-      <Feed userId={profile.id} />
+      {profile.is_private && !own && !following ? (
+        <div className="px-6 py-16 text-center">
+          <LockIcon />
+          <p className="mt-3 text-xl font-bold">{t("profile.private.title")}</p>
+          <p className="mt-2 text-muted">{t("profile.private.body")}</p>
+        </div>
+      ) : (
+        <>
+          <div className="border-b border-line px-4 py-3 text-sm font-bold">{t("profile.posts")}</div>
+          <Feed userId={profile.id} />
+        </>
+      )}
       {editing ? (
         <EditProfileDialog
           profile={profile}
@@ -365,6 +375,15 @@ function PhoneIcon() {
         d="M6.5 3.5h3l1.5 4-2 1.2a11 11 0 0 0 5.3 5.3l1.2-2 4 1.5v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"
         strokeLinejoin="round"
       />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden className="mx-auto text-muted">
+      <rect x="4.5" y="10.5" width="15" height="9.5" rx="2" strokeLinejoin="round" />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" strokeLinecap="round" />
     </svg>
   );
 }

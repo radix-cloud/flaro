@@ -29,7 +29,13 @@ export function Feed({ userId, mode = "all" }: { userId?: string; mode?: "all" |
         ? fetchFollowingIds(user.id).then((ids) => fetchPosts({ userIds: ids }, user.id))
         : Promise.resolve([]);
     } else {
-      request = fetchPosts(undefined, user?.id);
+      // Глобальная лента: скрываем посты закрытых аккаунтов, на которые нет подписки.
+      request = fetchPosts(undefined, user?.id).then(async (rows) => {
+        if (!user) return rows;
+        const ids = await fetchFollowingIds(user.id);
+        const followed = new Set(ids);
+        return rows.filter((post) => !post.author.is_private || post.author.id === user.id || followed.has(post.author.id));
+      });
     }
 
     request

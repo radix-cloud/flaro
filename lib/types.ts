@@ -5,12 +5,15 @@ export type Author = {
   avatar_url: string | null;
   is_verified: boolean;
   badge_text: string | null;
+  /** Закрытый аккаунт: посты видны только подписчикам. */
+  is_private?: boolean;
 };
 
 export type Profile = Author & {
   phone: string | null;
   bio: string;
   banner_url: string | null;
+  is_private: boolean;
   created_at: string;
 };
 

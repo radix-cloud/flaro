@@ -36,8 +36,10 @@ export function SettingsView() {
         <LanguageSection />
         <AccountSection />
         <FeedSection />
+        <PrivacySection />
         <AboutSection />
         <LogoutSection />
+        <DeleteAccountSection />
       </div>
     </AppShell>
   );
@@ -299,6 +301,48 @@ function FeedSection() {
   );
 }
 
+/** Переключатель «Закрытый аккаунт» (приватность профиля). */
+function PrivacySection() {
+  const { configured, user, profile, refreshProfile } = useAuth();
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function toggle(value: boolean) {
+    const supabase = getSupabase();
+    if (!supabase || !user) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error: updateError } = await supabase.from("profiles").update({ is_private: value }).eq("id", user.id);
+      if (updateError) throw updateError;
+      await refreshProfile();
+      setMessage(t("settings.privacy.updated"));
+    } catch (cause) {
+      setError(errorText(cause, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!configured || !user) return null;
+
+  return (
+    <SettingsSection title={t("settings.privacy.title")} description={t("settings.privacy.desc")}>
+      <ToggleRow
+        label={t("settings.privacy.privateAccount")}
+        description={t("settings.privacy.privateAccountDesc")}
+        checked={profile?.is_private ?? false}
+        onChange={(value) => void toggle(value)}
+      />
+      {message && !busy ? <p className="px-4 pb-2 text-sm text-accent">{message}</p> : null}
+      {error ? <p className="px-4 pb-2 text-sm text-danger">{error}</p> : null}
+    </SettingsSection>
+  );
+}
+
 function AboutSection() {
   const { profile } = useAuth();
   const { t } = useI18n();
@@ -393,6 +437,117 @@ function LogoutSection() {
         {busy ? t("settings.loggingOut") : t("settings.logout")}
       </button>
       {error ? <p className="mt-2 text-center text-sm text-danger">{error}</p> : null}
+    </section>
+  );
+}
+
+/** Полное удаление аккаунта: модальное подтверждение и очистка данных. */
+function DeleteAccountSection() {
+  const { user, signOut } = useAuth();
+  const { t } = useI18n();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  if (!user) return null;
+
+  async function remove() {
+    const supabase = getSupabase();
+    if (!supabase || !user) return;
+    setBusy(true);
+    setError("");
+    try {
+      // 1) Безопасный серверный роут — если задан SUPABASE_SERVICE_ROLE_KEY.
+      let deletedOnServer = false;
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (token) {
+          const response = await fetch("/api/delete-account", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          deletedOnServer = response.ok;
+        }
+      } catch {
+        deletedOnServer = false;
+      }
+      // 2) Фолбэк: очистка данных профиля (каскадом удаляются посты, сообщения и т.д.).
+      if (!deletedOnServer) {
+        const { error: deleteError } = await supabase.from("profiles").delete().eq("id", user.id);
+        if (deleteError) throw deleteError;
+      }
+      // 3) Удаляем сессию из localStorage и выходим из аккаунта.
+      try {
+        Object.keys(window.localStorage)
+          .filter((key) => key.startsWith("sb-") && key.endsWith("-auth-token"))
+          .forEach((key) => window.localStorage.removeItem(key));
+      } catch {
+        // localStorage может быть недоступен — не критично.
+      }
+      await signOut();
+      router.push("/login");
+      router.refresh();
+    } catch (cause) {
+      setError(errorText(cause, t));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="px-4 py-4">
+      <button
+        type="button"
+        onClick={() => {
+          setError("");
+          setWord("");
+          setOpen(true);
+        }}
+        className="h-12 w-full rounded-full border border-danger text-[15px] font-bold text-danger transition hover:bg-danger/10"
+      >
+        {t("settings.delete.button")}
+      </button>
+      {open ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+          onClick={() => {
+            if (!busy) setOpen(false);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-line bg-background p-5" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-lg font-extrabold">{t("settings.delete.confirmTitle")}</h3>
+            <p className="mt-2 text-sm text-muted">{t("settings.delete.confirmBody")}</p>
+            <input
+              value={word}
+              autoFocus
+              onChange={(event) => setWord(event.target.value)}
+              placeholder={t("settings.delete.placeholder")}
+              className="mt-4 h-11 w-full rounded-xl border border-line bg-transparent px-3 text-foreground outline-none focus:border-danger"
+            />
+            {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setOpen(false)}
+                className="h-11 flex-1 rounded-full border border-line text-sm font-bold transition hover:bg-hover disabled:opacity-40"
+              >
+                {t("settings.delete.cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={busy || word.trim().toUpperCase() !== "DELETE"}
+                onClick={() => void remove()}
+                className="h-11 flex-1 rounded-full bg-danger text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40"
+              >
+                {busy ? t("settings.delete.deleting") : t("settings.delete.confirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
